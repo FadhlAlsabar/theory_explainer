@@ -26,13 +26,13 @@ Every video includes automatically:
 Paste this into Antigravity, Claude Code, or your coding agent:
 
 ```text
-Install the /theory-explainer skill globally from https://github.com/FadhlAlsabar/theory-explainer
+Install the /theory-explainer skill globally from https://github.com/FadhlAlsabar/theory_explainer
 ```
 
 Or install it with `npx`:
 
 ```sh
-npx skills add FadhlAlsabar/theory-explainer --skill theory-explainer --global --yes
+npx skills add FadhlAlsabar/theory_explainer --skill theory-explainer --global --yes
 ```
 
 Prerequisites checked automatically by `scripts/check_env.py`:
