@@ -82,3 +82,13 @@ Create `~/.config/theory-explainer/style.json` (any omitted key uses defaults):
   "music_db": -20.5
 }
 ```
+
+## 6. 3D & Optional Blender Hero Shots (`< 10%` Runtime Cap)
+
+Keep combined 3D (`ThreeDScene`) and Blender segments **strictly under `10%` of total runtime** (e.g., under `18s` in a `3:00` video). Reserve them only for moments where depth genuinely unlocks intuition (probability simplex surface, crystal chamber, noisy 3D constellation).
+
+- **If Blender is installed** (verified by `check_env.py`), render 1–2 short `1080p60` headless hero clips (`s01_hero.mp4` or transparent PNG sequence) on a `#000000` world background, then hand off directly to `master_film.py`:
+  ```powershell
+  blender -b -P hero_scene.py --render-output //hero_frames/ --render-format PNG -F FFMPEG
+  ```
+- **If Blender is absent**, fall back cleanly to Manim `EdgeThreeDVoiceoverScene` or 2D parallax (`make_glow_sprite`)—never install heavy packages silently or stall the pipeline.

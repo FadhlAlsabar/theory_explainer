@@ -3,9 +3,9 @@ name: theory-explainer
 description: >-
   Turn any math, physics, CS, or engineering concept into a cinema-grade
   Pixar x 3Blue1Brown 1080p60 explainer video in English and/or Arabic (Fusha
-  with natural English technical terms). Uses ManimCE, WordBoundary-synced
-  visual pointers, dithered Gaussian blooms, expressive Edge-TTS prosody,
-  8Hz automated motion/clipping QA, and FFmpeg optical-bloom mastering.
+  with natural English technical terms). Uses ManimCE, sparing 3D/Blender
+  hero shots (<10% runtime), WordBoundary-synced pointers, dithered Gaussian
+  blooms, expressive Edge-TTS prosody, 8Hz QA, and optical-bloom mastering.
   Use when the user asks to explain a theory or create an animated explainer
   (e.g. /theory-explainer, "make a 3Blue1Brown/Pixar video", or فيديو تعليمي).
 ---
@@ -31,6 +31,7 @@ Verify FFmpeg, FFprobe, `manim`, `edge_tts`, `mutagen`, `numpy`, `scipy`, `pillo
 3. **Word-Synced Visual Pointing (`WordBoundary`)**: Every spoken formula term, number, axis feature, or example gets a timed visual highlight via `cue_mark(...)` (`shade`, `underline`, `circle`, `arrow`, `bracket`, `trace`, `pop`). Never guess timings blindly.
 4. **Zero Static Beats & Zero Onion-Ring Glows**: Keep visuals alive (`ValueTracker`, `always_redraw`, subtle orbital/camera drift, living particles) so no beat freezes `> 1.5s`. Use `make_glow_sprite(...)` radial Gaussian PNGs—never stacked concentric translucent circles.
 5. **Short Windows Paths**: Name scenes `s01_*.py`..`s0N_*.py` and pass short `--media_dir m_en` / `m_ar` so Manim `partial_movie_files` never exceed `260` characters.
+6. **Sparing 3D & Blender Budget (`< 10%` Runtime)**: Keep combined Manim `ThreeDScene` and optional Blender hero shots strictly **under `10%` of total video runtime** (1–2 brief physical/geometric hero reveals max). Keep `>= 90%` in razor-sharp 2D `MovingCameraScene` + `MathTex` + dithered Gaussian glows for clarity, speed, and token efficiency.
 
 ## 5-Stage Token-Efficient Pipeline
 

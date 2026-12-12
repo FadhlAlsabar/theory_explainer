@@ -43,6 +43,11 @@ def discover_windows_tool_dirs() -> list[Path]:
             Path(r"C:\ProgramData\chocolatey\bin"),
         ]
     )
+    blender_root = Path(prog_files) / "Blender Foundation"
+    if blender_root.exists():
+        for bdir in sorted(blender_root.glob("Blender*"), reverse=True):
+            if (bdir / "blender.exe").exists():
+                candidates.append(bdir)
     return [p for p in candidates if p.exists()]
 
 
@@ -99,6 +104,7 @@ def main() -> int:
         ("ffprobe (CLI)", _cmd_version(["ffprobe", "-version"]), True),
         ("latex (CLI)", _cmd_version(["latex", "--version"]), False),
         ("dvisvgm (CLI)", _cmd_version(["dvisvgm", "--version"]), False),
+        ("blender (optional)", _cmd_version(["blender", "--version"]), False),
     ]
 
     all_required_ok = True

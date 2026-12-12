@@ -10,8 +10,8 @@ AI explainers default to static slide decks with robotic voices and broken equat
 
 `/theory-explainer` renders crisp 16:9 `1080p60` videos from a single bilingual codebase across 3 visual modes:
 
-1. **Cinema 2D (default):** Pitch-black `#000000` canvas, `MathTex` equations, living `ValueTracker` curves, and `MovingCameraScene` pans.
-2. **3D Volumetric:** `ThreeDScene` orbital reveals, Gaussian glow sprites, volumetric spheres, and procedural textures.
+1. **Cinema 2D (default):** Pitch-black `#000000` canvas, `MathTex` equations, living `ValueTracker` curves, and `MovingCameraScene` pans (`>= 90%` of runtime for maximum clarity).
+2. **3D & Blender Accents (< 10%):** Sparing hero shots using `ThreeDScene` or optional headless Blender (`< 10%` of runtime) plus Gaussian glow sprites.
 3. **Studio Swarm (multi-agent):** Runs `@act1`, `@act2`, and `@act3` in parallel while a `@director` audits every frame at 8 Hz, roasts weak beats until fixed, and cuts one unified master.
 
 Every video includes automatically:
@@ -39,7 +39,7 @@ Prerequisites checked automatically by `scripts/check_env.py`:
 
 - **[Python](https://www.python.org) 3.10+** with packages in `requirements.txt` (`manim`, `edge-tts`, `mutagen`, `numpy`, `scipy`, `pillow`).
 - **[FFmpeg](https://ffmpeg.org) & FFprobe** for crossfades, optical bloom, loudness checks, and mastering.
-- **Optional: LaTeX + `dvisvgm`** (MiKTeX / TeX Live) for full `MathTex` equations (cleanly falls back to `Text` if missing).
+- **Optional: LaTeX + `dvisvgm`** (MiKTeX / TeX Live) for full `MathTex` equations (cleanly falls back to `Text` if missing), and **[Blender](https://www.blender.org)** for sparing `< 10%` 3D hero shots.
 
 ## How to use theory explainer
 

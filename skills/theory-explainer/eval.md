@@ -17,6 +17,7 @@ python "<skill_dir>/scripts/inspect_film.py" path/to/video.mp4 --out qa/scene_na
 | **Black Runs** | `0` unintended runs (`>= 0.35s` luma `< 12`) | Blank transition gap or missing fade-in. |
 | **Edge Clipping** | `0` runs (`> 1.5%` bright pixels on 2px border) | `MathTex` or cards extend past safe frame (`\|x\| > 6.4`, `\|y\| > 3.5`); apply `fit_to_safe_frame`. |
 | **Corner Canvas RGB** | `[0, 0, 0]` (`<= 3` per channel) | Unwanted grey wash or vignette artifact clamping dark corners too bright. |
+| **3D / Blender Share** | `< 10%` of total runtime | Trim excess 3D scenes back to crisp 2D vector geometry to protect legibility and render speed. |
 | **Audio Loudness & Silences** | `-24` to `-14 LUFS`, `0` silences `>= 1.5s` (`-45dB`) | Dead gap in voiceover or un-ducked music bed. |
 | **Stream Spec (`ffprobe`)** | `h264`, `1920x1080`, `60/1 fps`, `aac 48000 Hz stereo` | Mismatched segment frame rate or missing audio track. |
 
