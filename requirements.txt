@@ -1,0 +1,6 @@
+manim>=0.19.0
+edge-tts>=6.1.12
+mutagen>=1.47.0
+numpy>=1.26.0
+scipy>=1.11.0
+pillow>=10.0.0
