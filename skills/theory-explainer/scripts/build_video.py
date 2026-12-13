@@ -20,6 +20,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -130,6 +131,26 @@ def _parse_scenes(manifest: Path | None, positional: list[str]) -> list[tuple[Pa
     return pairs
 
 
+def _check_beat1_audio(mp4_path: Path) -> tuple[float | None, float | None]:
+    """Verify Beat-1 opening audio (0-16.5s) is present and not muted by Manim partial cache."""
+    proc = subprocess.run(
+        ["ffmpeg", "-y", "-i", str(mp4_path), "-t", "16.5", "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True, text=True, errors="replace",
+    )
+    mean_m = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", proc.stderr)
+    max_m = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", proc.stderr)
+    mean_db = float(mean_m.group(1)) if mean_m else None
+    max_db = float(max_m.group(1)) if max_m else None
+    print(f"  [beat1-audio] {mp4_path.name}: mean={mean_db} dB max={max_db} dB", flush=True)
+    if mean_db is not None and mean_db < -65.0:
+        print(
+            f"ERROR: Silent Beat 1 detected in {mp4_path.name} ({mean_db} dB). Re-render with --disable_caching.",
+            file=sys.stderr,
+        )
+        raise RuntimeError(f"Silent Beat 1 audio in {mp4_path.name} ({mean_db} dB)")
+    return mean_db, max_db
+
+
 def _norm_lang(lang: str) -> str:
     return "ar_fusha" if lang.strip().lower() in {"ar", "ar_fusha", "ar-fusha", "arabic"} else "en"
 
@@ -162,8 +183,9 @@ def main() -> int:
     ap.add_argument("--quality", choices=["l", "m", "h", "k"], default="h")
     ap.add_argument("--fps", type=int, default=60)
     ap.add_argument("--master", action="store_true", help="Apply optical bloom, vignette, and sidechain felt-piano mastering")
-    ap.add_argument("--bloom", type=float, default=0.15)
+    ap.add_argument("--bloom", type=float, default=0.05)
     ap.add_argument("--music-db", type=float, default=-20.5)
+    ap.add_argument("--allow-cache", action="store_true", help="Allow Manim partial movie cache (disabled by default to avoid Beat-1 audio drop)")
     args = ap.parse_args()
 
     inject_discovered_paths()
@@ -191,6 +213,7 @@ def main() -> int:
             cmd = [
                 sys.executable, "-m", "manim", f"-q{args.quality}",
                 "--fps", str(args.fps),
+                *([] if args.allow_cache else ["--disable_caching"]),
                 "--media_dir", str(media_dir),
                 str(scene_file), scene_class,
             ]
@@ -200,6 +223,7 @@ def main() -> int:
             if mp4 is None or not mp4.exists():
                 print(f"ERROR: Missing rendered MP4 for {scene_class}", file=sys.stderr)
                 return 1
+            _check_beat1_audio(mp4)
             rendered_mp4s.append(mp4)
 
         if args.output is not None and len(langs) == 1:

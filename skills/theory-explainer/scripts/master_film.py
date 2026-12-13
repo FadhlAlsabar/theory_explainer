@@ -9,7 +9,7 @@ Combines one or more MP4 segments with:
 
 Usage:
   python master_film.py --inputs s01.mp4 s02.mp4 --output output/final_1080p60.mp4
-  python master_film.py --manifest cut.json --output output/final_1080p60.mp4 --bloom 0.15 --music-db -20.5
+  python master_film.py --manifest cut.json --output output/final_1080p60.mp4 --bloom 0.05 --music-db -20.5
 """
 
 from __future__ import annotations
@@ -151,7 +151,7 @@ def master_segments(
     fps: int = 60,
     xfade_dur: float = 0.30,
     pad_dur: float = 0.16,
-    bloom_opacity: float = 0.15,
+    bloom_opacity: float = 0.05,
     music_db: float | None = -20.5,
     crf: int = 17,
     manifest_out: Path | None = None,
@@ -233,6 +233,7 @@ def master_segments(
             "equalizer=f=3200:width_type=o:width=1.2:g=1.3,alimiter=limit=0.95[a_final]"
         )
 
+    fc_text = ";".join(fc_lines)
     fc_script = work_dir / "master_filter.txt"
     fc_script.write_text(";\n".join(fc_lines), encoding="utf-8")
 
@@ -242,7 +243,7 @@ def master_segments(
     for ex in extra_inputs:
         cmd += ["-i", str(ex)]
     cmd += [
-        "-filter_complex_script", str(fc_script),
+        "-filter_complex", fc_text,
         "-map", "[v_final]", "-map", "[a_final]",
         "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-r", str(fps), "-g", str(fps), "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",
@@ -274,7 +275,7 @@ def main() -> int:
     ap.add_argument("--fps", type=int, default=60)
     ap.add_argument("--xfade", type=float, default=0.30)
     ap.add_argument("--pad", type=float, default=0.16)
-    ap.add_argument("--bloom", type=float, default=float(style.get("bloom_opacity", 0.15)))
+    ap.add_argument("--bloom", type=float, default=float(style.get("bloom_opacity", 0.05)))
     ap.add_argument("--no-bloom", action="store_true")
     ap.add_argument("--music-db", type=float, default=float(style.get("music_db", -20.5)))
     ap.add_argument("--no-music", action="store_true")

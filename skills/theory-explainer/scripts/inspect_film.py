@@ -118,11 +118,19 @@ def audio_checks(path: str) -> dict:
     lufs = re.findall(r"I:\s+(-?[\d.]+) LUFS", err)
     peak = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", err)
     lra = re.findall(r"LRA:\s+(-?[\d.]+) LU", err)
+    b1 = _run(
+        ["ffmpeg", "-v", "info", "-i", path, "-t", "16.5", "-af", "volumedetect", "-f", "null", "-"],
+        text=True, errors="replace",
+    )
+    b1_mean = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", b1.stderr)
+    b1_max = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", b1.stderr)
     return {
         "silences": sil,
         "integrated_lufs": float(lufs[-1]) if lufs else None,
         "lra": float(lra[-1]) if lra else None,
         "true_peak": float(peak[-1]) if peak else None,
+        "beat1_mean_db": float(b1_mean.group(1)) if b1_mean else None,
+        "beat1_max_db": float(b1_max.group(1)) if b1_max else None,
     }
 
 
@@ -315,8 +323,12 @@ def main() -> int:
     lines += ["BLACK RUNS (>=0.35s):"] + ([f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in black] or ["  none"])
     lines += ["EDGE CLIPPING RUNS (bright >1.5% border):"] + ([f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in edge_clip] or ["  none"])
     if aud:
+        b1_str = f"BEAT1 AUDIO (0-16.5s): mean={aud.get('beat1_mean_db')} dB  max={aud.get('beat1_max_db')} dB"
+        if aud.get("beat1_mean_db") is not None and aud["beat1_mean_db"] < -65.0:
+            b1_str += "  [SILENT BEAT 1 WARNING!]"
         lines += [
             f"AUDIO I={aud['integrated_lufs']} LUFS  LRA={aud['lra']} LU  peak={aud['true_peak']} dBFS",
+            b1_str,
             "SILENCES (>=1.5s @-45dB): " + (", ".join(f"{s}->{e}({d}s)" for s, e, d in aud["silences"]) or "none"),
         ]
     elif not has_audio:

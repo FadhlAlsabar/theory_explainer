@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import os
 import shutil
 import tempfile
@@ -24,6 +25,7 @@ from manim import (
     Axes,
     Brace,
     Circumscribe,
+    Dot,
     DOWN,
     Ellipse,
     FadeIn,
@@ -38,12 +40,14 @@ from manim import (
     Mobject,
     ORIGIN,
     RIGHT,
+    RoundedRectangle,
     ShowPassingFlash,
     SurroundingRectangle,
     Text,
     UP,
     Underline,
     VGroup,
+    VMobject,
     config,
 )
 from PIL import Image
@@ -91,6 +95,311 @@ def get_theory_lang(default: str = "en") -> str:
     return "en"
 
 
+def is_en(default: str = "en") -> bool:
+    """Return True when the active THEORY_LANG resolves to English."""
+    return get_theory_lang(default=default) == "en"
+
+
+def bi_text(
+    ar_str: str,
+    en_str: str,
+    font_size: int = 24,
+    color: str = WHITE_INK,
+    weight: str = "NORMAL",
+) -> Mobject:
+    """Render English Text when THEORY_LANG=en, or Pango RTL Arabic MarkupText otherwise."""
+    if is_en():
+        return Text(en_str, font_size=max(15, int(font_size * 0.82)), color=color, weight=weight)
+    return make_arabic_text(ar_str, font_size=font_size, color=color, weight=weight)
+
+
+def make_card(
+    width: float = 4.2,
+    height: float = 2.4,
+    border_color: str = CYAN,
+    fill_opacity: float = 0.055,
+    corner_radius: float = 0.14,
+    stroke_width: float = 1.35,
+) -> RoundedRectangle:
+    """Restrained obsidian rounded container card without harsh neon fill glare."""
+    return RoundedRectangle(
+        width=width,
+        height=height,
+        corner_radius=corner_radius,
+        color=border_color,
+        stroke_width=stroke_width,
+        fill_color=border_color,
+        fill_opacity=fill_opacity,
+    )
+
+
+def make_header(
+    numeral: str,
+    ar_title: str,
+    en_title: str,
+    accent: str = CYAN,
+) -> VGroup:
+    """Compact bilingual top bar strictly inside 16:9 safe frame (y=3.16)."""
+    kicker = Text(numeral, font_size=18, color=accent, weight="BOLD")
+    if is_en():
+        title = Text(en_title, font_size=23, color=WHITE_INK, weight="BOLD")
+        row = VGroup(kicker, title).arrange(RIGHT, buff=0.28)
+        rule_op = 0.45
+    else:
+        title = make_arabic_text(ar_title, font_size=26, color=WHITE_INK, weight="BOLD")
+        sub = Text(en_title, font_size=16, color=SLATE_DIM)
+        row = VGroup(sub, title, kicker).arrange(RIGHT, buff=0.30)
+        rule_op = 0.55
+    if row.width > 12.0:
+        row.scale_to_fit_width(12.0)
+    rule = Line(LEFT * 6.0, RIGHT * 6.0, color=accent, stroke_width=1.4, stroke_opacity=rule_op)
+    hdr = VGroup(row, rule).arrange(DOWN, buff=0.10)
+    hdr.move_to(UP * 3.16)
+    return hdr
+
+
+def make_bottom_wave(
+    color: str = SLATE_DIM,
+    y_pos: float = -3.42,
+    x_span: float = 5.8,
+    amplitude: float = 0.072,
+    spatial_freq: float = 2.5,
+    speed: float = 3.0,
+    stroke_width: float = 1.8,
+    stroke_opacity: float = 0.42,
+    n_pts: int = 56,
+) -> VMobject:
+    """Optional subtle undulating bottom-edge wave over pure #000000 black (opt-in only)."""
+    xs = np.linspace(-float(x_span), float(x_span), int(n_pts))
+    wave = VMobject(color=color, stroke_width=stroke_width, stroke_opacity=stroke_opacity)
+    wave.set_points_smoothly(
+        [np.array([float(x), y_pos + amplitude * math.sin(spatial_freq * float(x)), 0.0]) for x in xs]
+    )
+    t_acc = [0.0]
+
+    def _tick(mob, dt):
+        t_acc[0] += dt
+        phase = speed * t_acc[0]
+        mob.set_points_smoothly(
+            [np.array([float(x), y_pos + amplitude * math.sin(spatial_freq * float(x) + phase), 0.0]) for x in xs]
+        )
+
+    wave.add_updater(_tick)
+    return wave
+
+
+def _leaf_paths(mobj) -> list[VMobject]:
+    """Collect drawable leaf VMobjects with points for exact path sampling."""
+    out = [
+        m for m in mobj.get_family()
+        if isinstance(m, VMobject) and m.has_points() and not m.submobjects
+    ]
+    if not out and isinstance(mobj, VMobject) and mobj.has_points():
+        out.append(mobj)
+    return out
+
+
+def _sample_path_point(path_mobj, u: float) -> np.ndarray:
+    """Sample a 3D point strictly along `path_mobj` (single path or multi-segment group) for u in [0, 1]."""
+    u_clamped = max(0.0, min(1.0, float(u)))
+    if isinstance(path_mobj, VMobject) and path_mobj.has_points() and not path_mobj.submobjects:
+        return np.array(path_mobj.point_from_proportion(u_clamped), dtype=float)
+
+    leaves = _leaf_paths(path_mobj)
+    if not leaves:
+        return np.array(path_mobj.get_center(), dtype=float)
+    if len(leaves) == 1:
+        return np.array(leaves[0].point_from_proportion(u_clamped), dtype=float)
+
+    lengths = []
+    for leaf in leaves:
+        try:
+            arc_len = float(leaf.get_arc_length())
+        except Exception:
+            arc_len = float(np.linalg.norm(leaf.get_end() - leaf.get_start()))
+        lengths.append(max(1e-6, arc_len))
+    total = sum(lengths)
+    target = u_clamped * total
+    acc = 0.0
+    for idx, (leaf, seg_len) in enumerate(zip(leaves, lengths)):
+        if target <= acc + seg_len or idx == len(leaves) - 1:
+            local_u = max(0.0, min(1.0, (target - acc) / seg_len))
+            return np.array(leaf.point_from_proportion(local_u), dtype=float)
+        acc += seg_len
+    return np.array(leaves[-1].point_from_proportion(1.0), dtype=float)
+
+
+def _sample_path_normal(path_mobj, u: float, eps: float = 0.01) -> np.ndarray:
+    """Compute the 2D unit normal perpendicular to `path_mobj` at proportion `u`."""
+    u_c = max(0.0, min(1.0, float(u)))
+    u0 = max(0.0, u_c - eps)
+    u1 = min(1.0, u_c + eps)
+    tan = _sample_path_point(path_mobj, u1) - _sample_path_point(path_mobj, u0)
+    tx, ty = float(tan[0]), float(tan[1])
+    norm = math.hypot(tx, ty)
+    if norm < 1e-6:
+        return np.array([0.0, 1.0, 0.0])
+    return np.array([-ty / norm, tx / norm, 0.0])
+
+
+def make_path_flow(
+    path_mobj,
+    n_pulses: int = 5,
+    speed: float = 0.35,
+    color: str = CYAN,
+    radius: float = 0.045,
+    reverse: bool = False,
+    glow_tail: bool = True,
+    jitter: float = 0.0,
+    rate_tracker=None,
+) -> VGroup:
+    """
+    Create charge/current/fluid carriers locked strictly onto `path_mobj`.
+    Optional `glow_tail` adds 2 wake dots and `jitter` adds small normal micro-agitation.
+    Call `clear_updaters()` before removing/fading out.
+    """
+    grp = VGroup()
+    n_pulses = max(1, int(n_pulses))
+    carriers = []
+    for idx in range(n_pulses):
+        head = Dot(ORIGIN, radius=radius, color=color, fill_opacity=0.95)
+        grp.add(head)
+        wakes = []
+        if glow_tail:
+            w1 = Dot(ORIGIN, radius=radius * 0.68, color=color, fill_opacity=0.52)
+            w2 = Dot(ORIGIN, radius=radius * 0.44, color=color, fill_opacity=0.26)
+            grp.add(w1, w2)
+            wakes = [w1, w2]
+        carriers.append((idx, head, wakes))
+
+    state = [0.0, 0.0]  # [dist_phase, clock_t]
+    trail_step = 0.022
+    dir_sign = -1.0 if reverse else 1.0
+
+    def _tick(mob, dt):
+        spd = float(rate_tracker.get_value()) if rate_tracker is not None else float(speed)
+        state[0] += dt * spd * dir_sign
+        state[1] += dt
+        dist_phase, clock_t = state
+        for idx, head, wakes in carriers:
+            base_u = (idx / n_pulses + dist_phase) % 1.0
+            pt = _sample_path_point(path_mobj, base_u)
+            if jitter > 0.0:
+                n_vec = _sample_path_normal(path_mobj, base_u)
+                pt = pt + n_vec * (float(jitter) * math.sin(14.0 * clock_t + idx * 2.1))
+            head.move_to(pt)
+            for k, wk in enumerate(wakes, start=1):
+                u_wake = base_u - dir_sign * k * trail_step
+                if 0.0 <= u_wake <= 1.0:
+                    w_pt = _sample_path_point(path_mobj, u_wake)
+                    if jitter > 0.0:
+                        w_norm = _sample_path_normal(path_mobj, u_wake)
+                        w_pt = w_pt + w_norm * (float(jitter) * math.sin(14.0 * clock_t + idx * 2.1 - k * 0.4))
+                    wk.move_to(w_pt)
+                else:
+                    wk.move_to(pt)
+
+    _tick(grp, 0.0)
+    grp.add_updater(_tick)
+    return grp
+
+
+def make_path_wave(
+    path_mobj,
+    amplitude: float = 0.085,
+    cycles: float = 3.0,
+    speed: float = 3.5,
+    color: str = CYAN,
+    stroke_width: float = 2.0,
+    stroke_opacity: float = 0.85,
+    n_samples: int = 48,
+    standing: bool = False,
+    amp_tracker=None,
+    taper: bool = True,
+) -> VMobject:
+    """
+    Overlay an AC/electromagnetic/mechanical wave strictly along `path_mobj` (line, arc, or Bezier)
+    anchored cleanly to both path endpoints via normal displacement.
+    """
+    us = np.linspace(0.0, 1.0, max(12, int(n_samples)))
+    wave = VMobject(color=color, stroke_width=stroke_width, stroke_opacity=stroke_opacity)
+    clock = [0.0]
+
+    def _compute_pts(t_val: float) -> list[np.ndarray]:
+        amp = float(amp_tracker.get_value()) if amp_tracker is not None else float(amplitude)
+        pts = []
+        for u in us:
+            uf = float(u)
+            base_pt = _sample_path_point(path_mobj, uf)
+            n_vec = _sample_path_normal(path_mobj, uf)
+            env = (math.sin(math.pi * uf) ** 0.55) if taper else 1.0
+            if standing:
+                disp = amp * env * math.sin(2.0 * math.pi * float(cycles) * uf) * math.cos(float(speed) * t_val)
+            else:
+                disp = amp * env * math.sin(2.0 * math.pi * float(cycles) * uf - float(speed) * t_val)
+            pts.append(base_pt + n_vec * disp)
+        return pts
+
+    def _tick(mob, dt):
+        clock[0] += dt
+        mob.set_points_smoothly(_compute_pts(clock[0]))
+
+    wave.set_points_smoothly(_compute_pts(0.0))
+    wave.add_updater(_tick)
+    return wave
+
+
+def make_signal_packets(
+    path_mobj,
+    n_packets: int = 3,
+    packet_len: float = 0.10,
+    speed: float = 0.38,
+    color: str = MINT,
+    stroke_width: float = 4.0,
+    stroke_opacity: float = 0.95,
+    reverse: bool = False,
+    rate_tracker=None,
+) -> VGroup:
+    """
+    Create luminous information/signal/control packets gliding along the exact centerline
+    of `path_mobj` (handles 90-degree corners and curved paths cleanly).
+    """
+    n_packets = max(1, int(n_packets))
+    pkt_len = max(0.02, min(0.45, float(packet_len)))
+    span = 1.0 + pkt_len
+    pts_per_pkt = 10
+    grp = VGroup()
+    segments = []
+    for idx in range(n_packets):
+        seg = VMobject(color=color, stroke_width=stroke_width, stroke_opacity=stroke_opacity)
+        grp.add(seg)
+        segments.append((idx, seg))
+
+    phase = [0.0]
+
+    def _tick(mob, dt):
+        spd = float(rate_tracker.get_value()) if rate_tracker is not None else float(speed)
+        phase[0] += dt * spd
+        for idx, seg in segments:
+            head_raw = (idx / n_packets + phase[0]) * span % span
+            a = max(0.0, min(1.0, head_raw - pkt_len))
+            b = max(0.0, min(1.0, head_raw))
+            if reverse:
+                u0, u1 = 1.0 - a, 1.0 - b
+            else:
+                u0, u1 = a, b
+            if abs(u1 - u0) <= 1e-4:
+                pt = _sample_path_point(path_mobj, u0)
+                seg.set_points_as_corners([pt, pt.copy()])
+            else:
+                pts = [_sample_path_point(path_mobj, float(u)) for u in np.linspace(u0, u1, pts_per_pkt)]
+                seg.set_points_as_corners(pts)
+
+    _tick(grp, 0.0)
+    grp.add_updater(_tick)
+    return grp
+
+
 def _asset_cache_dir(subdir: str) -> Path:
     media_dir = Path(config.media_dir) if getattr(config, "media_dir", None) else Path(tempfile.gettempdir()) / "theory_explainer"
     out = media_dir / subdir
@@ -98,8 +407,15 @@ def _asset_cache_dir(subdir: str) -> Path:
     return out
 
 
-def configure_stage(scene, default_lang: str = "en", bg_color: str | None = None) -> str:
-    """Apply #000000 obsidian theme + style.json overrides, init SFX, and bind voice."""
+def configure_stage(
+    scene,
+    default_lang: str = "en",
+    bg_color: str | None = None,
+    bottom_wave: bool = False,
+    wave_color: str | None = None,
+    project_dir: str | Path | None = None,
+) -> str:
+    """Apply pure #000000 canvas (zero background dots; optional edge wave if opted in), init SFX, and bind voice."""
     global _SFX_CACHE
     style = load_style_config()
     canvas = bg_color or style.get("bg_color", BG_BLACK)
@@ -113,6 +429,21 @@ def configure_stage(scene, default_lang: str = "en", bg_color: str | None = None
     lang = get_theory_lang(default=default_lang)
     preset = style.get("voice_ar", "ar-fusha") if lang == "ar_fusha" else style.get("voice_en", "en-human")
     scene.set_speech_service(lang=preset)
+    scene._active_focus_cue = None
+
+    if project_dir is not None:
+        vo_dir = Path(project_dir) / ("m_ar" if lang == "ar_fusha" else "m_en") / "voiceovers"
+        vo_dir.mkdir(parents=True, exist_ok=True)
+        scene._vo_cache_dir = vo_dir
+
+    if bottom_wave or style.get("bottom_wave", False):
+        wave = make_bottom_wave(color=wave_color or style.get("wave_color", SLATE_DIM))
+        if hasattr(scene, "add_fixed_in_frame_mobjects"):
+            scene.add_fixed_in_frame_mobjects(wave)
+        else:
+            scene.add(wave)
+        scene._bottom_wave = wave
+
     return lang
 
 
@@ -212,7 +543,7 @@ def ensure_glow_orb_png(
 def make_glow_sprite(
     color_hex: str = CYAN,
     diameter: float = 1.4,
-    opacity: float = 0.65,
+    opacity: float = 0.28,
     sigma: float = 0.34,
     hot_core: bool = False,
 ) -> ImageMobject:
@@ -231,8 +562,8 @@ def spotlight_box(
     mobj,
     color: str = GOLD,
     buff: float = 0.12,
-    fill_opacity: float = 0.16,
-    stroke_width: float = 1.8,
+    fill_opacity: float = 0.12,
+    stroke_width: float = 1.6,
 ) -> SurroundingRectangle:
     """Create a soft tinted highlight box around `mobj`."""
     return SurroundingRectangle(
@@ -273,6 +604,80 @@ def pause_until(scene, tracker, target_frac: float, min_wait: float = 0.08) -> N
         scene.wait(delta)
 
 
+def _resolve_cue_pats(cues: dict[str, list[str]] | list[str] | str):
+    lang = get_theory_lang()
+    if isinstance(cues, dict):
+        return cues.get(lang) or cues.get("en") or next(iter(cues.values()))
+    return cues
+
+
+def _is_fixed_in_frame(scene, mobj) -> bool:
+    fixed = getattr(scene, "fixed_in_frame_mobjects", None)
+    if not fixed:
+        return False
+    return any(mobj is f or mobj in f.get_family() for f in fixed)
+
+
+def _register_overlay(scene, overlay, is_fixed: bool) -> None:
+    if is_fixed and hasattr(scene, "add_fixed_in_frame_mobjects"):
+        scene.add_fixed_in_frame_mobjects(overlay)
+
+
+def _unregister_overlay(scene, overlay, is_fixed: bool) -> None:
+    if is_fixed and hasattr(scene, "remove_fixed_in_frame_mobjects"):
+        try:
+            scene.remove_fixed_in_frame_mobjects(overlay)
+        except Exception:
+            pass
+
+
+def _overlay_still_present(scene, overlay, is_fixed: bool) -> bool:
+    if overlay in getattr(scene, "mobjects", []):
+        return True
+    if is_fixed and overlay in getattr(scene, "fixed_in_frame_mobjects", []):
+        return True
+    return False
+
+
+def release_focus(scene, run_time: float = 0.22) -> None:
+    """Fade out and detach the currently held topic-locked focus cue, if any."""
+    prev = getattr(scene, "_active_focus_cue", None)
+    if not isinstance(prev, dict):
+        scene._active_focus_cue = None
+        return
+    overlay = prev.get("overlay")
+    is_fixed = bool(prev.get("is_fixed", False))
+    scene._active_focus_cue = None
+    if overlay is not None and _overlay_still_present(scene, overlay, is_fixed):
+        scene.play(FadeOut(overlay), run_time=run_time)
+    if overlay is not None:
+        _unregister_overlay(scene, overlay, is_fixed)
+
+
+def _build_focus_overlay(mobj, style: str, color: str, label=None, direction=UP):
+    if style == "underline":
+        return Underline(mobj, color=color, stroke_width=2.6)
+    if style == "circle":
+        return Ellipse(
+            width=max(0.48, mobj.width + 0.28),
+            height=max(0.48, mobj.height + 0.24),
+            color=color,
+            stroke_width=2.0,
+        ).move_to(mobj.get_center())
+    if style == "arrow":
+        edge_pt = mobj.get_edge_center(direction)
+        return callout_pointer(edge_pt, direction=direction, length=0.58, label=label, color=color, buff=0.08)
+    if style == "bracket":
+        br = Brace(mobj, direction=direction, buff=0.07, color=color)
+        if label is not None:
+            label.next_to(br, direction, buff=0.07)
+            return VGroup(br, label)
+        return br
+    if style == "trace":
+        return mobj.copy().set_color(color).set_stroke(width=3.2)
+    return spotlight_box(mobj, color=color, buff=0.10, fill_opacity=0.14, stroke_width=1.8)
+
+
 def cue_mark(
     scene,
     tracker,
@@ -281,72 +686,148 @@ def cue_mark(
     style: str = "shade",
     color: str = GOLD,
     fallback_frac: float = 0.5,
-    after: float = 0.0,
+    after: float | None = None,
     keep: bool = False,
+    hold: bool = True,
+    until_words: dict[str, list[str]] | list[str] | str | None = None,
+    until_frac: float | None = None,
+    persist_across_beats: bool = False,
     label=None,
     direction=UP,
-    run_time: float = 0.45,
+    run_time: float = 0.35,
     lead: float = 0.08,
     keep_bag: list | None = None,
 ) -> tuple[float, object | None]:
     """
-    Wait for the spoken word in `cues` (supporting bilingual dicts), then trigger
-    a visual cue on `mobj`: 'shade', 'underline', 'circle', 'arrow', 'bracket', 'trace', or 'pop'.
+    Wait for the spoken word in `cues`, then highlight `mobj`.
+    With `hold=True` (default), the highlight stays locked on `mobj` until replaced
+    by the next `cue_mark`/`cue_focus`, dismissed by `until_words`/`until_frac` or
+    `release_focus()`, or automatically cleared when the surrounding `speak(...)` ends.
     """
-    lang = get_theory_lang()
-    if isinstance(cues, dict):
-        pats = cues.get(lang) or cues.get("en") or next(iter(cues.values()))
-    else:
-        pats = cues
-    t_hit = tracker.wait_until_word(pats, fallback_frac=fallback_frac, lead=lead, after=after)
+    after_t = float(after) if after is not None else float(getattr(tracker, "_last_cue_time", 0.0))
+    pats = _resolve_cue_pats(cues)
+    t_hit = tracker.wait_until_word(pats, fallback_frac=fallback_frac, lead=lead, after=after_t)
+    tracker._last_cue_time = max(float(getattr(tracker, "_last_cue_time", 0.0)), t_hit)
+
+    if hold or keep:
+        overlay = _build_focus_overlay(mobj, style=style, color=color, label=label, direction=direction)
+        is_fixed = _is_fixed_in_frame(scene, mobj)
+        _register_overlay(scene, overlay, is_fixed)
+
+        prev = getattr(scene, "_active_focus_cue", None)
+        anims = [FadeIn(overlay)]
+        if style in {"shade", "circle", "arrow", "pop"}:
+            anims.append(Indicate(mobj, color=color, scale_factor=1.05))
+        prev_overlay = None
+        prev_fixed = False
+        if isinstance(prev, dict) and prev.get("overlay") is not None:
+            cand = prev["overlay"]
+            cand_fixed = bool(prev.get("is_fixed", False))
+            if _overlay_still_present(scene, cand, cand_fixed):
+                prev_overlay = cand
+                prev_fixed = cand_fixed
+                anims.append(FadeOut(prev_overlay))
+
+        scene.play(*anims, run_time=run_time)
+        if prev_overlay is not None:
+            _unregister_overlay(scene, prev_overlay, prev_fixed)
+
+        if keep:
+            if keep_bag is not None:
+                keep_bag.append(overlay)
+            scene._active_focus_cue = None
+            return t_hit, overlay
+
+        scene._active_focus_cue = {
+            "overlay": overlay,
+            "target": mobj,
+            "style": style,
+            "color": color,
+            "is_fixed": is_fixed,
+            "auto_release": not persist_across_beats,
+        }
+
+        if until_words is not None or until_frac is not None:
+            if until_words is not None:
+                end_pats = _resolve_cue_pats(until_words)
+                t_end = tracker.wait_until_word(
+                    end_pats,
+                    fallback_frac=until_frac if until_frac is not None else 0.90,
+                    lead=lead,
+                    after=t_hit + 0.20,
+                )
+                tracker._last_cue_time = max(float(getattr(tracker, "_last_cue_time", 0.0)), t_end)
+            elif until_frac is not None:
+                pause_until(scene, tracker, until_frac)
+            release_focus(scene, run_time=0.22)
+            return t_hit, None
+
+        return t_hit, overlay
+
+    # Legacy transient flash (`hold=False`)
+    if isinstance(getattr(scene, "_active_focus_cue", None), dict):
+        release_focus(scene, run_time=0.18)
 
     overlay = None
     if style == "shade":
-        overlay = spotlight_box(mobj, color=color, buff=0.10, fill_opacity=0.18, stroke_width=1.8)
+        overlay = spotlight_box(mobj, color=color, buff=0.10, fill_opacity=0.14, stroke_width=1.8)
         scene.play(FadeIn(overlay), Indicate(mobj, color=color, scale_factor=1.06), run_time=run_time)
     elif style == "underline":
         ul = Underline(mobj, color=color, stroke_width=2.4)
-        if keep:
-            overlay = ul
-            scene.play(FadeIn(ul), run_time=run_time)
-        else:
-            scene.play(ShowPassingFlash(ul.copy().set_color(color), time_width=0.65), run_time=run_time)
+        scene.play(ShowPassingFlash(ul.copy().set_color(color), time_width=0.65), run_time=run_time)
     elif style == "circle":
-        if keep:
-            overlay = Ellipse(
-                width=max(0.48, mobj.width + 0.28),
-                height=max(0.48, mobj.height + 0.24),
-                color=color,
-                stroke_width=2.0,
-            ).move_to(mobj.get_center())
-            scene.play(FadeIn(overlay), Indicate(mobj, color=color, scale_factor=1.08), run_time=run_time)
-        else:
-            scene.play(Circumscribe(mobj, color=color, time_width=0.8), run_time=run_time)
-    elif style == "arrow":
-        edge_pt = mobj.get_edge_center(direction)
-        overlay = callout_pointer(edge_pt, direction=direction, length=0.58, label=label, color=color, buff=0.08)
-        scene.play(FadeIn(overlay), Indicate(mobj, color=color, scale_factor=1.06), run_time=run_time)
-    elif style == "bracket":
-        br = Brace(mobj, direction=direction, buff=0.07, color=color)
-        if label is not None:
-            label.next_to(br, direction, buff=0.07)
-            overlay = VGroup(br, label)
-        else:
-            overlay = br
-        scene.play(FadeIn(overlay), run_time=run_time)
+        scene.play(Circumscribe(mobj, color=color, time_width=0.8), run_time=run_time)
+    elif style in {"arrow", "bracket"}:
+        overlay = _build_focus_overlay(mobj, style=style, color=color, label=label, direction=direction)
+        anims = [FadeIn(overlay)] + ([Indicate(mobj, color=color, scale_factor=1.06)] if style == "arrow" else [])
+        scene.play(*anims, run_time=run_time)
     elif style == "trace":
         scene.play(ShowPassingFlash(mobj.copy().set_color(color).set_stroke(width=3.6), time_width=0.6), run_time=run_time)
     else:
         scene.play(Indicate(mobj, color=color, scale_factor=1.16), run_time=run_time)
 
     if overlay is not None:
-        if keep:
-            if keep_bag is not None:
-                keep_bag.append(overlay)
-            return t_hit, overlay
         scene.play(FadeOut(overlay), run_time=0.22)
-        return t_hit, None
     return t_hit, None
+
+
+def cue_focus(
+    scene,
+    tracker,
+    cues: dict[str, list[str]] | list[str] | str,
+    mobj,
+    style: str = "shade",
+    color: str = GOLD,
+    fallback_frac: float = 0.5,
+    after: float | None = None,
+    until_words: dict[str, list[str]] | list[str] | str | None = None,
+    until_frac: float | None = None,
+    persist_across_beats: bool = False,
+    label=None,
+    direction=UP,
+    run_time: float = 0.35,
+    lead: float = 0.08,
+) -> tuple[float, object | None]:
+    """Explicit alias for sustained topic-locked highlighting via `cue_mark(..., hold=True)`."""
+    return cue_mark(
+        scene,
+        tracker,
+        cues,
+        mobj,
+        style=style,
+        color=color,
+        fallback_frac=fallback_frac,
+        after=after,
+        keep=False,
+        hold=True,
+        until_words=until_words,
+        until_frac=until_frac,
+        persist_across_beats=persist_across_beats,
+        label=label,
+        direction=direction,
+        run_time=run_time,
+        lead=lead,
+    )
 
 
 # ---------------------------------------------------------------------------

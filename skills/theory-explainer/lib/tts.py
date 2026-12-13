@@ -89,6 +89,7 @@ class VoiceoverTracker:
     start_time: float
     scene: Scene
     words: list[dict] = field(default_factory=list)
+    _last_cue_time: float = 0.0
 
     def get_remaining_duration(self, buff: float = 0.0) -> float:
         """Return remaining seconds until the audio clip finishes (plus optional buff)."""
@@ -392,6 +393,11 @@ class EdgeVoiceoverMixin:
             remaining = tracker.get_remaining_duration(buff=post_wait)
             if remaining > 0.02:
                 self.wait(remaining)
+            active = getattr(self, "_active_focus_cue", None)
+            if isinstance(active, dict) and active.get("auto_release", False):
+                from .stage import release_focus
+
+                release_focus(self, run_time=0.20)
 
 
 class EdgeVoiceoverScene(EdgeVoiceoverMixin, Scene):
