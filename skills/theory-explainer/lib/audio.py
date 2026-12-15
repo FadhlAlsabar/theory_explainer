@@ -36,6 +36,11 @@ def _lowpass(sig: np.ndarray, cutoff_hz: float, order: int = 3) -> np.ndarray:
     return lfilter(b, a, sig)
 
 
+def _highpass(sig: np.ndarray, cutoff_hz: float = 260.0, order: int = 2) -> np.ndarray:
+    b, a = butter(order, max(0.001, cutoff_hz / (SAMPLE_RATE / 2.0)), btype="high")
+    return lfilter(b, a, sig)
+
+
 def _bandpass(sig: np.ndarray, low_hz: float, high_hz: float, order: int = 2) -> np.ndarray:
     nyq = SAMPLE_RATE / 2.0
     b, a = butter(order, [max(0.001, low_hz / nyq), min(0.95, high_hz / nyq)], btype="band")
@@ -58,8 +63,44 @@ def _reverb_stereo(sig: np.ndarray, wet: float = 0.25) -> tuple[np.ndarray, np.n
     return out_l, out_r
 
 
-def generate_sfx_pack(out_dir: Path) -> dict[str, Path]:
-    """Create or load cached 48kHz stereo tactile SFX WAVs."""
+def make_varispeed_wav(src_wav: Path, out_wav: Path, ratio: float = 1.0) -> Path:
+    """Resample a stereo/mono 16-bit WAV by `ratio` (e.g. 0.96..1.04) to prevent robotic lockstep."""
+    if out_wav.exists():
+        return out_wav
+    with wave.open(str(src_wav), "rb") as wf:
+        ch = wf.getnchannels()
+        sr = wf.getframerate()
+        raw = wf.readframes(wf.getnframes())
+    data = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32767.0
+    if ch == 2:
+        data = data.reshape(-1, 2)
+    else:
+        data = np.stack([data, data], axis=1)
+    n_in = len(data)
+    r = max(0.75, min(1.35, float(ratio)))
+    n_out = max(16, int(round(n_in / r)))
+    x_old = np.linspace(0.0, 1.0, n_in)
+    x_new = np.linspace(0.0, 1.0, n_out)
+    left = np.interp(x_new, x_old, data[:, 0])
+    right = np.interp(x_new, x_old, data[:, 1])
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    stereo = np.clip(np.stack([left, right], axis=1), -0.98, 0.98)
+    pcm = (stereo * 32767.0).astype(np.int16)
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm.tobytes())
+    return out_wav
+
+
+def generate_sfx_pack(out_dir: Path, custom_sfx_dir: Path | None = None) -> dict[str, Path]:
+    """
+    Create or load cached 48kHz stereo tactile SFX WAVs.
+    If `custom_sfx_dir` is provided, matching recorded CC0 WAVs there override synthesis.
+    All synthesized SFX share a warm soft stereo room and are high-passed (>= 260 Hz)
+    so foley stays crisp without muddying low-end music/voice.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(42)
     paths: dict[str, Path] = {}
@@ -70,8 +111,9 @@ def generate_sfx_pack(out_dir: Path) -> dict[str, Path]:
         freq = 440.0 + 180.0 * np.exp(-t / 0.012)
         phase = 2.0 * np.pi * np.cumsum(freq) / SAMPLE_RATE
         sig = (np.sin(phase) + 0.22 * np.sin(2.0 * phase)) * np.exp(-t / 0.024)
-        sig *= np.minimum(1.0, t / 0.003) * 0.24
-        _write_stereo_wav(pop_p, sig, sig)
+        sig = _highpass(sig * np.minimum(1.0, t / 0.003) * 0.24, 260.0)
+        l, r = _reverb_stereo(sig, wet=0.14)
+        _write_stereo_wav(pop_p, l, r)
     paths["pop"] = pop_p
 
     whoosh_p = out_dir / "whoosh.wav"
@@ -79,12 +121,12 @@ def generate_sfx_pack(out_dir: Path) -> dict[str, Path]:
         n = int(SAMPLE_RATE * 0.38)
         t = np.linspace(0, 0.38, n, endpoint=False)
         noise = rng.normal(0, 1, n)
-        low = _lowpass(noise, 750.0, order=2)
-        mid = _bandpass(noise, 320.0, 1600.0, order=2)
+        low = _bandpass(noise, 260.0, 820.0, order=2)
+        mid = _bandpass(noise, 360.0, 1600.0, order=2)
         env = np.sin(np.pi * t / 0.38) ** 1.7
-        sig_l = (0.75 * low + 0.35 * mid) * env * 0.16
-        sig_r = np.roll(sig_l, int(0.008 * SAMPLE_RATE)) * 0.95
-        _write_stereo_wav(whoosh_p, sig_l, sig_r)
+        sig = (0.70 * low + 0.35 * mid) * env * 0.16
+        l, r = _reverb_stereo(sig, wet=0.18)
+        _write_stereo_wav(whoosh_p, l, np.roll(r, int(0.006 * SAMPLE_RATE)) * 0.95)
     paths["whoosh"] = whoosh_p
 
     tick_p = out_dir / "tick.wav"
@@ -92,8 +134,9 @@ def generate_sfx_pack(out_dir: Path) -> dict[str, Path]:
         t = np.linspace(0, 0.055, int(SAMPLE_RATE * 0.055), endpoint=False)
         body = np.sin(2.0 * np.pi * 1180.0 * t) * np.exp(-t / 0.007)
         click = _bandpass(rng.normal(0, 1, len(t)), 900.0, 2600.0) * np.exp(-t / 0.004)
-        sig = (0.75 * body + 0.25 * click) * np.minimum(1.0, t / 0.001) * 0.20
-        _write_stereo_wav(tick_p, sig, sig)
+        sig = _highpass((0.75 * body + 0.25 * click) * np.minimum(1.0, t / 0.001) * 0.20, 280.0)
+        l, r = _reverb_stereo(sig, wet=0.12)
+        _write_stereo_wav(tick_p, l, r)
     paths["tick"] = tick_p
 
     chime_p = out_dir / "chime.wav"
@@ -109,8 +152,8 @@ def generate_sfx_pack(out_dir: Path) -> dict[str, Path]:
             tone = np.sin(2.0 * np.pi * f * tau) + 0.18 * np.sin(4.0 * np.pi * f * tau)
             env = np.exp(-tau / 0.42) * np.minimum(1.0, tau / 0.012)
             sig[mask] += tone[mask] * env[mask] * 0.08
-        sig = _lowpass(sig, 2600.0, order=2)
-        l, r = _reverb_stereo(sig, wet=0.35)
+        sig = _highpass(_lowpass(sig, 2600.0, order=2), 260.0)
+        l, r = _reverb_stereo(sig, wet=0.30)
         _write_stereo_wav(chime_p, l, r)
     paths["chime"] = chime_p
 
@@ -121,8 +164,8 @@ def generate_sfx_pack(out_dir: Path) -> dict[str, Path]:
         noise = _bandpass(rng.normal(0, 1, n), 700.0, 2100.0, order=2)
         tone = np.sin(2.0 * np.pi * 587.33 * t) * 0.15
         env = np.sin(np.pi * t / 0.50) ** 1.5
-        sig = (noise * 0.07 + tone * 0.06) * env
-        l, r = _reverb_stereo(sig, wet=0.25)
+        sig = _highpass((noise * 0.07 + tone * 0.06) * env, 260.0)
+        l, r = _reverb_stereo(sig, wet=0.22)
         _write_stereo_wav(chalk_p, l, r)
     paths["chalk"] = chalk_p
 
@@ -132,12 +175,19 @@ def generate_sfx_pack(out_dir: Path) -> dict[str, Path]:
         n = int(SAMPLE_RATE * dur)
         t = np.linspace(0, dur, n, endpoint=False)
         white = rng.normal(0, 1, n)
-        pink = _lowpass(white, 2400.0, order=1)
+        pink = _bandpass(white, 260.0, 2400.0, order=1)
         env = np.minimum(1.0, t / 0.25) * np.minimum(1.0, (dur - t) / 0.35)
         sig_l = pink * env * 0.11
         sig_r = np.roll(pink, 19) * env * 0.11
         _write_stereo_wav(noise_p, sig_l, sig_r)
     paths["noise_burst"] = noise_p
+
+    if custom_sfx_dir is not None and Path(custom_sfx_dir).exists():
+        cdir = Path(custom_sfx_dir)
+        for name in list(paths.keys()):
+            override = cdir / f"{name}.wav"
+            if override.exists():
+                paths[name] = override
 
     return paths
 

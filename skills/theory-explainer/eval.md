@@ -1,6 +1,6 @@
 # Visual & Audio QA Rubric
 
-Every scene and final mastered film must clear all automated gates, static audits, and independent reviewer sign-off before shipping.
+Every scene and final mastered film must clear all automated gates, static audits, continuity/cadence checks, and independent reviewer sign-off before shipping.
 
 ## 1. Automated Pre-Render & Forensic Gates
 
@@ -13,24 +13,22 @@ python "<skill_dir>/scripts/inspect_film.py" path/to/video.mp4 --out qa/scene_na
 
 | Check | Pass Threshold | What Failure Means |
 | :--- | :--- | :--- |
-| **Static AST Audit (`review_scenes.py`)** | `0` errors (`0` warnings recommended) | Missing bilingual keys, leaked Arabic text in EN, background scatter dots, unaligned `make_flow_dots`, transient `hold=False`, or uncleaned updaters. |
-| **Dead Frozen Holds** | `0.00s` (`>= 1.5s` with diff `< 0.08`) | Scene stopped moving; add living subject/diagram dynamics (path flow, wave, phasor, active curve/camera motion) or an earned subtle edge accent. |
-| **Black Runs** | `0` unintended runs (`>= 0.35s` luma `< 12`) | Blank transition gap or missing fade-in. |
-| **Edge Clipping** | `0` runs (`> 1.5%` bright pixels on 2px border) | `MathTex` or cards extend past safe frame (`\|x\| > 6.4`, `\|y\| > 3.5`); apply `fit_to_safe_frame`. |
-| **Corner Canvas RGB** | `[0, 0, 0]` (`<= 3` per channel) | Unwanted grey wash or vignette clamping dark corners too bright. |
-| **3D / Blender Share** | `< 10%` of total runtime | Trim excess 3D scenes back to crisp 2D vector geometry to protect legibility and render speed. |
-| **Audio Loudness & Silences** | `-24` to `-14 LUFS`, `0` silences `>= 1.5s` (`-45dB`) | Dead gap in voiceover or un-ducked music bed. |
-| **Beat-1 Opening Audio** | `beat1_mean_db > -55 dB` (`0–16.5s`) | Manim partial caching dropped `add_sound` on Animation 0; re-render with `--disable_caching`. |
-| **Stream Spec (`ffprobe`)** | `h264`, `1920x1080`, `60/1 fps`, `aac 48000 Hz stereo` | Mismatched segment frame rate or missing audio track. |
+| **Static AST Audit (`review_scenes.py`)** | `0` errors (`0` warnings recommended) | Missing bilingual keys, `CUE_PARITY_MISMATCH`, `SLIDE_WIPE_RESET`, `TINY_FONT` (`< 16pt`), leaked glyphs, background scatter dots, unaligned flow, transient `hold=False`, or uncleaned updaters. |
+| **Smart Stillness (`FREEZE` vs `CALM`)** | `0.00s` accidental freezes (`>= 3.5s`); `1.5–3.5s` `CALM` valid only on dense reading holds | Unmotivated dead screen (`FREEZE`); add path flow/waves/camera focus, or keep calm reading holds intentional when equations land. |
+| **Continuity Oracle (`mean_carry`)** | `mean_carry >= 0.50` across cut boundaries; minimize `SLIDE_SWAP` | Beats replace each other instead of growing from a surviving anchor (`carry_morph`, `carry_iris`, `carry_zoom_through`). |
+| **Cadence Contrast** | `uniform_cadence = False` (`cadence_ratio >= 2.5x` across `4+` beats) | Metronome equal-length beats; vary quick reveals with calm reading holds. |
+| **Black Runs & Edge Clipping** | `0` black runs (`>= 0.35s`), `0` edge clipping runs | Blank transition gap or `MathTex`/cards touching frame border (`\|x\| > 6.4`, `\|y\| > 3.5`). |
+| **Corner Canvas RGB** | `[0, 0, 0]` (`<= 3` per channel) | Unwanted grey wash or glowing haze clamping corners off pure black. |
+| **3D / Blender Share** | `< 10%` of total runtime | Trim excess 3D scenes back to crisp 2D vector geometry. |
+| **Audio Loudness, Ceiling & Beat-1** | `-24` to `-14 LUFS`, peak `<= -3.0 dBFS`, `beat1_mean_db > -55 dB`, `0` silences `>= 1.5s` | Hot clipping audio, silent Beat-1 Manim cache bug (`--disable_caching`), or dead voice gap. |
+| **Stream Spec (`ffprobe`)** | `h264`, `1920x1080` (or `3840x2160` w/ `--4k`), `60/1 fps`, `aac 48000 Hz stereo` | Mismatched segment frame rate or missing audio track. |
 
 ## 2. Independent Visual & Engineering Review (`reviewer.md`)
 
-Inspect **`sheet_00.png`** (and `sheet_01.png` for long films) **instead of reading dozens of individual frames**. Only read an individual `kf_*.jpg` (or run `inspect_film.py --at <t>`) when a contact-sheet tile shows `DEAD` or `EDGE`, or needs zoomed path-alignment verification.
+Inspect **`sheet_00.png`** (and `sheet_01.png` for long films) **instead of reading dozens of individual frames**. Zoom with `inspect_film.py --at <t>` only on tiles tagged `FREEZE`, `SWAP`, or `EDGE`, or suspected alignment bugs.
 
-Before clearing the film (`VERDICT: PASS`), the independent reviewer must confirm all 7 checks in [reviewer.md](./reviewer.md):
-- **Path-Locked Living Motion & Alignment**: Flow carriers (`make_path_flow`), waves (`make_path_wave`), and signal packets (`make_signal_packets`) stay strictly centered on their wires, curves, and 90° elbows with zero drift or wrap-around artifacts, and physical diagrams vividly animate current, wave, or information transfer.
-- **Pure `#000000` Canvas & Earned Minimal Edge Accents**: Zero floating background dots/stars/motes and zero colored glow glare (`--bloom 0.05`) behind text or equations. Any edge/bottom accent (such as `make_bottom_wave` or a minimal progress mark) is strictly optional—if present, confirm it stays at the edge/bottom and genuinely serves the video rather than distracting; otherwise prefer pure `#000000` black + living subject diagrams.
-- **Sustained Topic-Locked Symbol Highlights**: Active symbol highlight (`shade` / `underline` / `circle` / `arrow` / `bracket`) stays visibly locked onto the discussed variable across consecutive frames until narration moves to the next symbol or finishes that beat.
-- **Equation & Content Accuracy**: Formulas, signs, conjugates, subscripts, and boundaries match source notes and spoken words with zero omitted concepts.
-- **Zero Collisions & Clean Typography**: Equations, braces, arrows, and tick marks have clean padding (`buff >= 0.25`), zero raw LaTeX backslashes, zero leaked other-language glyphs, and zero clipped boundaries.
-- **Zero Remaining Severe Defects**: `0` `[CRITICAL]` and `0` `[MAJOR]` defects open in the reviewer defect log.
+Before returning `VERDICT: PASS`, the independent reviewer confirms all checks in [reviewer.md](./reviewer.md):
+- **Continuous Carries & Path-Locked Motion**: Zero slide-swap wipes inside scenes; `make_path_flow` / `make_path_wave` / `make_signal_packets` stay centered on geometry.
+- **Anti-Clip-Art & Legibility**: No stock clip-art/confetti; every word/formula `>= 16pt` and still during reading windows.
+- **Pure `#000000` Canvas & Earned Minimal Edge Accents**: Zero background scatter dots or colored fog behind text (`--bloom 0.05`).
+- **Sustained Topic-Locked Highlights & Math Accuracy**: `cue_mark` holds across full symbol discussion; signs, subscripts, and EN/AR parity are exact with `0` `[CRITICAL]` / `[MAJOR]` defects.

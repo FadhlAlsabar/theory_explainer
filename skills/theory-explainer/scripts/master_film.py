@@ -83,7 +83,7 @@ def _load_segments(manifest: Path | None, inputs: list[Path]) -> list[dict]:
     return [{"id": f"seg_{i:02d}", "src": p.resolve(), "owner": "main", "label": p.stem} for i, p in enumerate(inputs)]
 
 
-def _prepare_segments(segs: list[dict], work_dir: Path, fps: int, pad_dur: float) -> list[dict]:
+def _prepare_segments(segs: list[dict], work_dir: Path, fps: int, pad_dur: float, target_w: int = 1920, target_h: int = 1080) -> list[dict]:
     work_dir.mkdir(parents=True, exist_ok=True)
     prepared = []
     n = len(segs)
@@ -103,7 +103,7 @@ def _prepare_segments(segs: list[dict], work_dir: Path, fps: int, pad_dur: float
         exact_frames = int(round((raw_dur + pad_head + pad_tail) * float(fps)))
         exact_dur = exact_frames / float(fps)
 
-        vf_parts = ["scale=1920:1080", f"fps={fps}", "format=yuv420p"]
+        vf_parts = [f"scale={target_w}:{target_h}:flags=lanczos", f"fps={fps}", "format=yuv420p"]
         if pad_head > 0:
             vf_parts.append(f"tpad=start_duration={pad_head:.4f}:start_mode=add:color=black")
         if pad_tail > 0:
@@ -138,7 +138,7 @@ def _prepare_segments(segs: list[dict], work_dir: Path, fps: int, pad_dur: float
             "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
             str(out),
         ]
-        print(f"  [prep {idx + 1:02d}/{n}] {seg['id']} -> {exact_dur:.2f}s", flush=True)
+        print(f"  [prep {idx + 1:02d}/{n}] {seg['id']} -> {exact_dur:.2f}s ({target_w}x{target_h})", flush=True)
         subprocess.run(cmd, check=True)
         prepared.append({**seg, "prep_path": out, "prep_dur": exact_dur})
     return prepared
@@ -155,10 +155,15 @@ def master_segments(
     music_db: float | None = -20.5,
     crf: int = 17,
     manifest_out: Path | None = None,
+    is_4k: bool = False,
+    shutter: bool = False,
+    custom_music: Path | None = None,
 ) -> Path:
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    prepped = _prepare_segments(segs, work_dir, fps, pad_dur)
+    target_w, target_h = (3840, 2160) if is_4k else (1920, 1080)
+    half_w, half_h = target_w // 2, target_h // 2
+    prepped = _prepare_segments(segs, work_dir, fps, pad_dur, target_w=target_w, target_h=target_h)
     n = len(prepped)
 
     offsets: list[float] = []
@@ -194,43 +199,56 @@ def master_segments(
             fc_lines.append(f"{a_prev}[{i}:a]acrossfade=d={xfade_dur:.3f}:c1=tri:c2=tri{a_out}")
             a_prev = a_out
 
+    v_src_lbl = "[v_joined]"
+    if shutter:
+        fc_lines.append("[v_joined]tmix=frames=2:weights='3 1'[v_shut]")
+        v_src_lbl = "[v_shut]"
+
     if bloom_opacity and bloom_opacity > 0.0:
-        fc_lines.append("[v_joined]format=gbrp,split=2[v_sharp][v_hi]")
+        fc_lines.append(f"{v_src_lbl}format=gbrp,split=2[v_sharp][v_hi]")
         fc_lines.append(
-            "[v_hi]scale=960:540:flags=bilinear,"
+            f"[v_hi]scale={half_w}:{half_h}:flags=bilinear,"
             "lutrgb=r='if(gt(val,115),min(255,(val-115)*1.45),0)':"
             "g='if(gt(val,115),min(255,(val-115)*1.45),0)':"
             "b='if(gt(val,115),min(255,(val-115)*1.45),0)',"
-            "gblur=sigma=6:steps=2,scale=1920:1080:flags=bilinear[v_bloom]"
+            f"gblur=sigma=6:steps=2,scale={target_w}:{target_h}:flags=bilinear[v_bloom]"
         )
         fc_lines.append(
             f"[v_sharp][v_bloom]blend=all_mode=screen:all_opacity={bloom_opacity:.3f},"
             "vignette=angle=PI/7.5:mode=forward,format=yuv420p[v_final]"
         )
     else:
-        fc_lines.append("[v_joined]vignette=angle=PI/7.5:mode=forward,format=yuv420p[v_final]")
+        fc_lines.append(f"{v_src_lbl}vignette=angle=PI/7.5:mode=forward,format=yuv420p[v_final]")
 
     extra_inputs: list[Path] = []
+    cmd_extra_flags: list[str] = []
     if music_db is not None:
-        score_wav = work_dir / "ambient_felt_piano.wav"
-        print(f"Synthesizing felt-piano score ({est_total:.1f}s)...", flush=True)
-        generate_ambient_piano_score(est_total + 2.0, score_wav)
-        extra_inputs.append(score_wav)
+        if custom_music is not None:
+            music_path = Path(custom_music).resolve()
+            if not music_path.exists():
+                raise FileNotFoundError(f"Custom music track not found: {music_path}")
+            cmd_extra_flags = ["-stream_loop", "-1"]
+        else:
+            music_path = work_dir / "ambient_felt_piano.wav"
+            print(f"Synthesizing felt-piano score ({est_total:.1f}s)...", flush=True)
+            generate_ambient_piano_score(est_total + 2.0, music_path)
+        extra_inputs.append(music_path)
         score_idx = n
         fc_lines.append(
             "[a_joined]highpass=f=70,equalizer=f=185:width_type=o:width=1.4:g=2.1,"
             "equalizer=f=3200:width_type=o:width=1.2:g=1.3,asplit=2[voice_main][voice_sc]"
         )
         fc_lines.append(
-            f"[{score_idx}:a]atrim=0:{est_total + 0.5:.3f},afade=t=in:st=0:d=2.0,"
+            f"[{score_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,"
+            f"atrim=0:{est_total + 0.5:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=2.0,"
             f"afade=t=out:st={max(0.0, est_total - 4.0):.3f}:d=3.8,volume={music_db:.1f}dB[music_lvl]"
         )
         fc_lines.append("[music_lvl][voice_sc]sidechaincompress=threshold=0.016:ratio=4.8:attack=30:release=480[music_ducked]")
-        fc_lines.append("[voice_main][music_ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a_final]")
+        fc_lines.append("[voice_main][music_ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.708[a_final]")
     else:
         fc_lines.append(
             "[a_joined]highpass=f=70,equalizer=f=185:width_type=o:width=1.4:g=2.1,"
-            "equalizer=f=3200:width_type=o:width=1.2:g=1.3,alimiter=limit=0.95[a_final]"
+            "equalizer=f=3200:width_type=o:width=1.2:g=1.3,alimiter=limit=0.708[a_final]"
         )
 
     fc_text = ";".join(fc_lines)
@@ -241,7 +259,7 @@ def master_segments(
     for p in prepped:
         cmd += ["-i", str(p["prep_path"])]
     for ex in extra_inputs:
-        cmd += ["-i", str(ex)]
+        cmd += [*cmd_extra_flags, "-i", str(ex)]
     cmd += [
         "-filter_complex", fc_text,
         "-map", "[v_final]", "-map", "[a_final]",
@@ -258,7 +276,8 @@ def master_segments(
         meta = {
             "final_video": str(output), "duration_s": round(final_dur, 3),
             "size_mb": round(output.stat().st_size / 1e6, 2),
-            "xfade_s": xfade_dur, "cue_sheet": cue_sheet,
+            "xfade_s": xfade_dur, "resolution": f"{target_w}x{target_h}",
+            "shutter": shutter, "cue_sheet": cue_sheet,
         }
         manifest_out.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"Master complete: {output} ({final_dur:.2f}s, {output.stat().st_size / 1e6:.2f} MB)", flush=True)
@@ -267,7 +286,7 @@ def master_segments(
 
 def main() -> int:
     style = load_style_config()
-    ap = argparse.ArgumentParser(description="Cinema-grade xfade, optical bloom, and felt-piano audio master.")
+    ap = argparse.ArgumentParser(description="Cinema-grade xfade, optical bloom, optional shutter/4K, and felt-piano audio master.")
     ap.add_argument("--manifest", type=Path, default=None, help="JSON cut manifest (list or {segments: [...]})")
     ap.add_argument("--inputs", nargs="*", type=Path, default=[], help="Ordered input MP4 segments")
     ap.add_argument("--output", type=Path, required=True, help="Final mastered MP4 path")
@@ -278,7 +297,10 @@ def main() -> int:
     ap.add_argument("--bloom", type=float, default=float(style.get("bloom_opacity", 0.05)))
     ap.add_argument("--no-bloom", action="store_true")
     ap.add_argument("--music-db", type=float, default=float(style.get("music_db", -20.5)))
+    ap.add_argument("--music", type=Path, default=None, help="Custom royalty-free background track (.mp3/.wav, looped cleanly)")
     ap.add_argument("--no-music", action="store_true")
+    ap.add_argument("--shutter", action="store_true", help="Enable subtle weighted 2-frame motion blur for whip-heavy cuts")
+    ap.add_argument("--4k", dest="is_4k", action="store_true", help="Master final video at 3840x2160 (default 1920x1080)")
     ap.add_argument("--crf", type=int, default=17)
     ap.add_argument("--manifest-out", type=Path, default=None, help="Write cue-sheet JSON here")
     a = ap.parse_args()
@@ -293,10 +315,16 @@ def main() -> int:
     music_db = None if a.no_music else a.music_db
 
     if a.work_dir is not None:
-        master_segments(segs, a.output, a.work_dir, a.fps, a.xfade, a.pad, bloom, music_db, a.crf, a.manifest_out)
+        master_segments(
+            segs, a.output, a.work_dir, a.fps, a.xfade, a.pad, bloom, music_db, a.crf, a.manifest_out,
+            is_4k=a.is_4k, shutter=a.shutter, custom_music=a.music,
+        )
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            master_segments(segs, a.output, Path(tmp), a.fps, a.xfade, a.pad, bloom, music_db, a.crf, a.manifest_out)
+            master_segments(
+                segs, a.output, Path(tmp), a.fps, a.xfade, a.pad, bloom, music_db, a.crf, a.manifest_out,
+                is_4k=a.is_4k, shutter=a.shutter, custom_music=a.music,
+            )
     return 0
 
 

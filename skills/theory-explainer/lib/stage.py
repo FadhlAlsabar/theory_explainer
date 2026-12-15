@@ -52,10 +52,10 @@ from manim import (
 )
 from PIL import Image
 
-from .audio import generate_sfx_pack
+from .audio import generate_sfx_pack, make_varispeed_wav
 
 # ---------------------------------------------------------------------------
-# Obsidian Cinema Palette
+# Obsidian Cinema Palette + Opt-In Accent Moods (Pure #000000 Base Always)
 # ---------------------------------------------------------------------------
 BG_BLACK = "#000000"
 CYAN = "#58C4DD"
@@ -67,10 +67,52 @@ WHITE_INK = "#F1F5F9"
 SLATE_DIM = "#64748B"
 GRID_DIM = "#1E293B"
 
+OBSIDIAN_MOODS: dict[str, dict[str, str]] = {
+    "classic": {
+        "bg": BG_BLACK, "primary": CYAN, "gold": GOLD,
+        "alert": CORAL, "positive": MINT, "secondary": VIOLET,
+        "ink": WHITE_INK, "muted": SLATE_DIM,
+    },
+    "ember": {
+        "bg": BG_BLACK, "primary": "#F59E0B", "gold": "#FCD34D",
+        "alert": "#F87171", "positive": "#FB923C", "secondary": "#94A3B8",
+        "ink": WHITE_INK, "muted": SLATE_DIM,
+    },
+    "cyber": {
+        "bg": BG_BLACK, "primary": "#34D399", "gold": "#58C4DD",
+        "alert": "#F472B6", "positive": "#A78BFA", "secondary": "#E2E8F0",
+        "ink": WHITE_INK, "muted": SLATE_DIM,
+    },
+    "thermal": {
+        "bg": BG_BLACK, "primary": "#F87171", "gold": "#F59E0B",
+        "alert": "#FDE047", "positive": "#A78BFA", "secondary": "#38BDF8",
+        "ink": WHITE_INK, "muted": SLATE_DIM,
+    },
+}
+
 SAFE_MAX_WIDTH = 12.6
 SAFE_MAX_HEIGHT = 6.8
 
 _SFX_CACHE: dict[str, Path] | None = None
+
+
+def get_palette(mood: str | None = None) -> dict[str, str]:
+    """Return active Obsidian accent palette (always preserving #000000 background)."""
+    style = load_style_config()
+    chosen = (mood or style.get("mood") or "classic").strip().lower()
+    base = dict(OBSIDIAN_MOODS.get(chosen, OBSIDIAN_MOODS["classic"]))
+    key_map = {
+        "accent_primary": "primary",
+        "accent_gold": "gold",
+        "accent_alert": "alert",
+        "accent_positive": "positive",
+        "accent_secondary": "secondary",
+    }
+    for s_key, p_key in key_map.items():
+        if s_key in style and isinstance(style[s_key], str):
+            base[p_key] = style[s_key]
+    base["bg"] = BG_BLACK
+    return base
 
 
 @lru_cache(maxsize=1)
@@ -414,6 +456,8 @@ def configure_stage(
     bottom_wave: bool = False,
     wave_color: str | None = None,
     project_dir: str | Path | None = None,
+    mood: str | None = None,
+    custom_sfx_dir: str | Path | None = None,
 ) -> str:
     """Apply pure #000000 canvas (zero background dots; optional edge wave if opted in), init SFX, and bind voice."""
     global _SFX_CACHE
@@ -423,13 +467,15 @@ def configure_stage(
     if getattr(scene, "camera", None) is not None:
         scene.camera.background_color = canvas
 
-    if _SFX_CACHE is None:
-        _SFX_CACHE = generate_sfx_pack(_asset_cache_dir("sfx_pack"))
+    sfx_override = Path(custom_sfx_dir) if custom_sfx_dir else (Path(style["custom_sfx_dir"]) if style.get("custom_sfx_dir") else None)
+    if _SFX_CACHE is None or sfx_override is not None:
+        _SFX_CACHE = generate_sfx_pack(_asset_cache_dir("sfx_pack"), custom_sfx_dir=sfx_override)
 
     lang = get_theory_lang(default=default_lang)
     preset = style.get("voice_ar", "ar-fusha") if lang == "ar_fusha" else style.get("voice_en", "en-human")
     scene.set_speech_service(lang=preset)
     scene._active_focus_cue = None
+    scene._stage_palette = get_palette(mood=mood)
 
     if project_dir is not None:
         vo_dir = Path(project_dir) / ("m_ar" if lang == "ar_fusha" else "m_en") / "voiceovers"
@@ -463,13 +509,18 @@ def speak(
     return scene.voiceover(text=text, emotion=emo, post_wait=post_wait)
 
 
-def play_sfx(scene, name: str, gain_db: float = 0.0) -> None:
-    """Attach a synthesized 48kHz tactile SFX WAV at the current scene timestamp."""
+def play_sfx(scene, name: str, gain_db: float = 0.0, varispeed: float = 0.0) -> None:
+    """Attach a 48kHz tactile SFX WAV at the current scene timestamp with optional micro-varispeed."""
     global _SFX_CACHE
     if _SFX_CACHE is None:
         _SFX_CACHE = generate_sfx_pack(_asset_cache_dir("sfx_pack"))
     wav_path = _SFX_CACHE.get(name)
     if wav_path is not None and wav_path.exists():
+        if abs(float(varispeed)) > 0.005:
+            ratio = 1.0 + float(varispeed)
+            tag = f"{wav_path.stem}_vs{int(round(ratio * 1000))}.wav"
+            vs_path = _asset_cache_dir("sfx_pack") / tag
+            wav_path = make_varispeed_wav(wav_path, vs_path, ratio=ratio)
         scene.add_sound(str(wav_path), gain=gain_db)
 
 

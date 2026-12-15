@@ -200,15 +200,27 @@ def audit_scene(scene_path: Path, langs: list[str]) -> list[Finding]:
             kw = _kw_map(node)
             cues_node = kw.get("cues") or (node.args[2] if len(node.args) >= 3 else None)
             if isinstance(cues_node, ast.Dict):
-                keys = [k for k in (_extract_str_constant(kn) for kn in cues_node.keys if kn is not None) if k is not None]
-                missing = [lg for lg in langs if lg not in keys]
+                cue_entries: dict[str, ast.AST] = {}
+                for kn, vn in zip(cues_node.keys, cues_node.values):
+                    ks = _extract_str_constant(kn) if kn is not None else None
+                    if ks is not None:
+                        cue_entries[ks] = vn
+                missing = [lg for lg in langs if lg not in cue_entries]
                 if missing:
                     findings.append(
                         Finding(
                             "ERROR", fname, node.lineno, "MISSING_CUE_LANG",
-                            f"{name}() cues dict is missing language keys {missing} (has {keys}).",
+                            f"{name}() cues dict is missing language keys {missing} (has {list(cue_entries.keys())}).",
                         )
                     )
+                for lg in langs:
+                    if lg in cue_entries and isinstance(cue_entries[lg], ast.List) and len(cue_entries[lg].elts) == 0:
+                        findings.append(
+                            Finding(
+                                "ERROR", fname, node.lineno, "CUE_PARITY_MISMATCH",
+                                f"{name}() cues[{lg!r}] is an empty list; provide semantic anchor words for bilingual parity.",
+                            )
+                        )
             hold_node = kw.get("hold")
             style_node = kw.get("style") or (node.args[4] if len(node.args) >= 5 else None)
             style_val = _extract_str_constant(style_node) if style_node is not None else "shade"
@@ -217,6 +229,30 @@ def audit_scene(scene_path: Path, langs: list[str]) -> list[Finding]:
                     Finding(
                         "WARN", fname, node.lineno, "TRANSIENT_CUE",
                         f"{name}(hold=False, style={style_val!r}) vanishes immediately; keep default hold=True for sustained topic highlighting.",
+                    )
+                )
+
+        if name == "FadeOut" and node.args:
+            arg0 = node.args[0]
+            is_wipe = isinstance(arg0, ast.Starred) and isinstance(arg0.value, ast.Attribute) and arg0.value.attr == "mobjects"
+            if not is_wipe and isinstance(arg0, ast.Call) and _call_name(arg0) in {"Group", "VGroup"} and arg0.args:
+                sub = arg0.args[0]
+                is_wipe = isinstance(sub, ast.Starred) and isinstance(sub.value, ast.Attribute) and sub.value.attr == "mobjects"
+            if is_wipe:
+                findings.append(
+                    Finding(
+                        "WARN", fname, node.lineno, "SLIDE_WIPE_RESET",
+                        "Full-screen FadeOut(*self.mobjects) creates a slide-swap reset; preserve a surviving anchor with carry_morph / carry_iris / carry_zoom_through / carry_gather_seal.",
+                    )
+                )
+
+        if name in {"Text", "MarkupText", "MathTex"}:
+            fs_node = _kw_map(node).get("font_size")
+            if isinstance(fs_node, ast.Constant) and isinstance(fs_node.value, (int, float)) and fs_node.value < 16:
+                findings.append(
+                    Finding(
+                        "WARN", fname, node.lineno, "TINY_FONT",
+                        f"{name}(font_size={fs_node.value}) is below 16pt legibility minimum; increase size or split into dedicated camera focus.",
                     )
                 )
 

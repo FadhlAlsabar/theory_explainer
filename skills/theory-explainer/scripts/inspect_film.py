@@ -84,9 +84,75 @@ def analyze_video(path: str, fps: int = 8, w: int = 240, h: int = 135) -> dict:
     edge_clip_frac = (border > 55.0).mean(axis=1) * 100.0
 
     return {
-        "n": n, "fps": fps, "diffs": diffs, "pct_moved": pct_moved,
+        "n": n, "fps": fps, "rgb": rgb, "gray": gray, "diffs": diffs, "pct_moved": pct_moved,
         "luma_mean": luma_mean, "luma_p99": luma_p99, "luma_max": luma_max,
         "bg_rgb": bg_rgb, "edge_clip_frac": edge_clip_frac,
+    }
+
+
+def analyze_continuity_and_cadence(va: dict) -> dict:
+    """
+    Detect visual transition boundaries, compute per-boundary foreground carry scores
+    (0.00 = full slide swap, >= 0.50 = visual element carried across boundary), and
+    measure beat cadence ratio across intervals.
+    """
+    fps = va["fps"]
+    gray = va["gray"]
+    diffs = va["diffs"]
+    luma = va["luma_mean"]
+    n = va["n"]
+    dur = round(n / fps, 2)
+    if n < fps * 2:
+        return {
+            "boundaries": [], "mean_carry_score": 1.0, "slide_swaps": [],
+            "beat_intervals_s": [dur], "cadence_ratio": 1.0, "uniform_cadence": False,
+        }
+
+    med_diff = float(np.median(diffs[1:])) if n > 2 else 0.5
+    spike_thresh = max(4.2, med_diff * 3.8)
+    raw_idx = [
+        i for i in range(int(0.8 * fps), n - int(0.8 * fps))
+        if (diffs[i] >= spike_thresh and diffs[i] >= diffs[i - 1] and diffs[i] >= diffs[i + 1])
+        or (luma[i] < 1.8 and luma[max(0, i - int(0.4 * fps))] > 5.0 and luma[min(n - 1, i + int(0.4 * fps))] > 5.0)
+    ]
+
+    merged_idx: list[int] = []
+    for idx in raw_idx:
+        if not merged_idx or (idx - merged_idx[-1]) / fps >= 1.2:
+            merged_idx.append(idx)
+
+    win = max(2, int(0.45 * fps))
+    boundaries: list[dict] = []
+    for b_idx in merged_idx:
+        pre_i = max(0, b_idx - win)
+        post_i = min(n - 1, b_idx + win)
+        fg_pre = gray[pre_i] > 18.0
+        fg_post = gray[post_i] > 18.0
+        c_pre = int(fg_pre.sum())
+        c_post = int(fg_post.sum())
+        if c_pre < 25 or c_post < 25:
+            carry = 0.0
+        else:
+            overlap = int((fg_pre & fg_post).sum())
+            carry = min(1.0, overlap / max(1, min(c_pre, c_post)))
+        t_b = round(b_idx / fps, 2)
+        boundaries.append({"t_s": t_b, "carry_score": round(float(carry), 2)})
+
+    slide_swaps = [b for b in boundaries if b["carry_score"] < 0.50]
+    mean_carry = round(sum(b["carry_score"] for b in boundaries) / len(boundaries), 2) if boundaries else 1.0
+
+    marks = [0.0] + [b["t_s"] for b in boundaries] + [dur]
+    intervals = [round(marks[i + 1] - marks[i], 2) for i in range(len(marks) - 1) if marks[i + 1] - marks[i] >= 0.4]
+    cadence_ratio = round(max(intervals) / max(0.1, min(intervals)), 2) if len(intervals) >= 2 else 1.0
+    uniform_cadence = len(intervals) >= 4 and cadence_ratio < 2.5
+
+    return {
+        "boundaries": boundaries,
+        "mean_carry_score": mean_carry,
+        "slide_swaps": slide_swaps,
+        "beat_intervals_s": intervals,
+        "cadence_ratio": cadence_ratio,
+        "uniform_cadence": uniform_cadence,
     }
 
 
@@ -176,9 +242,10 @@ def contact_sheets(
     cols: int = 5,
     thumb: int = 384,
     per_sheet: int = 25,
-    dead: Sequence = (),
-    slow: Sequence = (),
+    freezes: Sequence = (),
+    calm: Sequence = (),
     clip: Sequence = (),
+    swaps: Sequence = (),
 ) -> list[str]:
     fnt = get_font(18)
     th = int(thumb * 9 / 16)
@@ -195,20 +262,25 @@ def contact_sheets(
                 sheet.paste(im, (x, y))
             except Exception:
                 d.rectangle([x, y, x + thumb, y + th], fill=(120, 0, 0))
-            is_dead = any(a <= t <= b for a, b, _ in dead)
-            is_slow = any(a <= t <= b for a, b, _ in slow)
+            is_freeze = any(a <= t <= b for a, b, _ in freezes)
+            is_calm = any(a <= t <= b for a, b, _ in calm)
             is_clip = any(a <= t <= b for a, b, _ in clip)
+            is_swap = any(abs(t - sw["t_s"]) <= 1.2 for sw in swaps)
             tag = ""
             col = (230, 235, 240)
-            if is_dead:
-                tag += " DEAD"
+            if is_freeze:
+                tag += " FREEZE"
                 col = (255, 75, 75)
-            elif is_slow:
-                tag += " SLOW"
-                col = (255, 195, 65)
+            elif is_calm:
+                tag += " CALM"
+                col = (140, 210, 255)
+            if is_swap:
+                tag += " SWAP"
+                if not is_freeze:
+                    col = (255, 195, 65)
             if is_clip:
                 tag += " EDGE"
-                if not is_dead:
+                if not is_freeze:
                     col = (255, 130, 220)
             d.text((x + 3, y + th + 4), f"{int(t // 60)}:{t % 60:05.2f} ({t:.1f}s){tag}", fill=col, font=fnt)
         p = os.path.join(outdir, f"sheet_{s // per_sheet:02d}.png")
@@ -218,13 +290,14 @@ def contact_sheets(
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Forensic 8Hz motion/clipping/loudness QA + contact sheets.")
+    ap = argparse.ArgumentParser(description="Forensic 8Hz motion/continuity/clipping/loudness QA + contact sheets.")
     ap.add_argument("video", help="Path to MP4 video to inspect")
     ap.add_argument("--out", help="Output QA folder (default: qa/<video_stem>)")
     ap.add_argument("--every", type=float, default=4.0, help="Seconds between regular keyframes (default: 4.0)")
     ap.add_argument("--cols", type=int, default=5, help="Contact-sheet columns (default: 5)")
     ap.add_argument("--thumb", type=int, default=384, help="Thumbnail width in pixels (default: 384)")
-    ap.add_argument("--freeze", type=float, default=1.5, help="Min seconds to flag a dead/slow hold (default: 1.5)")
+    ap.add_argument("--calm-hold", type=float, default=1.5, help="Min seconds to log calm reading holds (default: 1.5)")
+    ap.add_argument("--max-hold", type=float, default=3.5, help="Seconds before flagging accidental FREEZE (default: 3.5)")
     ap.add_argument("--dead-thresh", type=float, default=0.08)
     ap.add_argument("--slow-thresh", type=float, default=0.35)
     ap.add_argument("--at", default="", help="Extra comma-separated timestamps (seconds) to grab")
@@ -261,10 +334,13 @@ def main() -> int:
     slow_mask = (diffs < a.slow_thresh) & (va["pct_moved"] < 0.8)
     slow_mask[0] = False
 
-    dead = runs_true(dead_mask, fps, a.freeze)
-    slow = runs_true(slow_mask, fps, a.freeze)
+    freezes = runs_true(dead_mask, fps, a.max_hold)
+    all_dead_runs = runs_true(dead_mask, fps, a.calm_hold)
+    calm_holds = [r for r in all_dead_runs if r[2] < a.max_hold]
+    slow = runs_true(slow_mask, fps, a.calm_hold)
     black = runs_true(va["luma_max"] < 12.0, fps, 0.35)
     edge_clip = runs_true(va["edge_clip_frac"] > 1.5, fps, 0.5)
+    oracle = analyze_continuity_and_cadence(va)
 
     n_sec = int(np.ceil(va["n"] / fps))
     per_sec = [round(float(diffs[int(i * fps): int((i + 1) * fps)].mean()), 2) for i in range(n_sec)]
@@ -279,12 +355,15 @@ def main() -> int:
         "mean_luma": round(float(va["luma_mean"].mean()), 2),
         "p99_luma_median": round(float(np.median(va["luma_p99"])), 1),
         "mean_motion": round(float(diffs.mean()), 3),
-        "dead_holds": dead,
-        "dead_total_s": round(sum(x[2] for x in dead), 2),
+        "accidental_freezes": freezes,
+        "freeze_total_s": round(sum(x[2] for x in freezes), 2),
+        "calm_reading_holds": calm_holds,
+        "calm_total_s": round(sum(x[2] for x in calm_holds), 2),
         "slow_holds": slow,
         "slow_total_s": round(sum(x[2] for x in slow), 2),
         "black_runs": black,
         "edge_clip_runs": edge_clip,
+        "continuity_oracle": oracle,
         "motion_per_sec": per_sec,
         "audio": aud,
     }
@@ -296,7 +375,8 @@ def main() -> int:
                 os.remove(os.path.join(out, fn))
         reg_files, reg_times = grab_regular(v, a.every, out)
         pairs = list(zip(reg_times, reg_files))
-        extras = [round((a0 + b0) / 2, 2) for a0, b0, _ in dead + edge_clip]
+        extras = [round((a0 + b0) / 2, 2) for a0, b0, _ in freezes + edge_clip]
+        extras += [sw["t_s"] for sw in oracle["slide_swaps"]]
         extras += [float(x) for x in a.at.split(",") if x.strip()]
         for t in sorted(set(round(min(max(0.1, x), dur - 0.05), 2) for x in extras)):
             if all(abs(t - rt) > 0.6 for rt, _ in pairs):
@@ -304,7 +384,8 @@ def main() -> int:
                 pairs.append((t, f))
         pairs.sort(key=lambda x: x[0])
         sheets = contact_sheets(
-            [p[1] for p in pairs], [p[0] for p in pairs], out, a.cols, a.thumb, dead=dead, slow=slow, clip=edge_clip
+            [p[1] for p in pairs], [p[0] for p in pairs], out, a.cols, a.thumb,
+            freezes=freezes, calm=calm_holds, clip=edge_clip, swaps=oracle["slide_swaps"],
         )
         rep["sheets"] = sheets
 
@@ -314,12 +395,20 @@ def main() -> int:
         f"FILE {v}",
         f"duration {dur:.2f}s  size {rep['size_mb']} MB  corner_bg_rgb={rep['corner_bg_rgb']}  luma_mean={rep['mean_luma']}  luma_p99={rep['p99_luma_median']}",
         *streams,
-        f"mean_motion={rep['mean_motion']}  DEAD_total={rep['dead_total_s']}s  SLOW_total={rep['slow_total_s']}s",
-        f"DEAD FROZEN HOLDS (>={a.freeze:.1f}s, diff<{a.dead_thresh}):",
+        f"mean_motion={rep['mean_motion']}  FREEZE_total={rep['freeze_total_s']}s  CALM_reading={rep['calm_total_s']}s",
+        f"ACCIDENTAL FREEZES (>={a.max_hold:.1f}s, diff<{a.dead_thresh}):",
     ]
-    lines += [f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in dead] or ["  none"]
-    lines += [f"SLOW/NEAR-STATIC HOLDS (>={a.freeze:.1f}s, diff<{a.slow_thresh}):"]
-    lines += [f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in slow] or ["  none"]
+    lines += [f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in freezes] or ["  none"]
+    lines += [f"CALM READING HOLDS ({a.calm_hold:.1f}-{a.max_hold:.1f}s, valid when dense math/text reads):"]
+    lines += [f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in calm_holds] or ["  none"]
+    lines += [
+        f"CONTINUITY & CADENCE ORACLE: mean_carry={oracle['mean_carry_score']}  "
+        f"cadence_ratio={oracle['cadence_ratio']}x  uniform_cadence={oracle['uniform_cadence']}"
+    ]
+    if oracle["slide_swaps"]:
+        lines += [f"  SLIDE_SWAP (<0.50 carry) @ {sw['t_s']:.2f}s (carry={sw['carry_score']})" for sw in oracle["slide_swaps"]]
+    else:
+        lines += ["  slide_swaps: none (continuous anchor carries verified)"]
     lines += ["BLACK RUNS (>=0.35s):"] + ([f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in black] or ["  none"])
     lines += ["EDGE CLIPPING RUNS (bright >1.5% border):"] + ([f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in edge_clip] or ["  none"])
     if aud:

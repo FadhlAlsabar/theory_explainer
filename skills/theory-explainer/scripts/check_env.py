@@ -105,6 +105,7 @@ def main() -> int:
         ("latex (CLI)", _cmd_version(["latex", "--version"]), False),
         ("dvisvgm (CLI)", _cmd_version(["dvisvgm", "--version"]), False),
         ("blender (optional)", _cmd_version(["blender", "--version"]), False),
+        ("yt-dlp (optional)", _cmd_version(["yt-dlp", "--version"]), False),
     ]
 
     all_required_ok = True

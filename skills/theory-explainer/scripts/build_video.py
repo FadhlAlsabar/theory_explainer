@@ -185,6 +185,9 @@ def main() -> int:
     ap.add_argument("--master", action="store_true", help="Apply optical bloom, vignette, and sidechain felt-piano mastering")
     ap.add_argument("--bloom", type=float, default=0.05)
     ap.add_argument("--music-db", type=float, default=-20.5)
+    ap.add_argument("--music", type=Path, default=None, help="Custom royalty-free background music track (.mp3/.wav)")
+    ap.add_argument("--shutter", action="store_true", help="Enable subtle 2-frame weighted shutter motion blur during mastering")
+    ap.add_argument("--4k", dest="is_4k", action="store_true", help="Render & master at 4K (3840x2160) instead of 1080p")
     ap.add_argument("--allow-cache", action="store_true", help="Allow Manim partial movie cache (disabled by default to avoid Beat-1 audio drop)")
     args = ap.parse_args()
 
@@ -201,6 +204,7 @@ def main() -> int:
         print("ERROR: Provide --manifest, --prewarm, or <file.py>:<SceneClass> arguments.", file=sys.stderr)
         return 1
 
+    eff_quality = "k" if args.is_4k else args.quality
     for lang in langs:
         short_tag = "ar" if lang == "ar_fusha" else "en"
         media_dir = Path(f"m_{short_tag}").resolve()
@@ -211,7 +215,7 @@ def main() -> int:
         print(f"\n=== Rendering Language Pass: {lang} (THEORY_LANG={lang}) ===", flush=True)
         for scene_file, scene_class in scene_pairs:
             cmd = [
-                sys.executable, "-m", "manim", f"-q{args.quality}",
+                sys.executable, "-m", "manim", f"-q{eff_quality}",
                 "--fps", str(args.fps),
                 *([] if args.allow_cache else ["--disable_caching"]),
                 "--media_dir", str(media_dir),
@@ -229,7 +233,7 @@ def main() -> int:
         if args.output is not None and len(langs) == 1:
             out_path = args.output.resolve()
         else:
-            q_label = "1080p60" if args.quality == "h" and args.fps == 60 else f"q{args.quality}"
+            q_label = "4k60" if args.is_4k else ("1080p60" if eff_quality == "h" and args.fps == 60 else f"q{eff_quality}")
             out_path = (args.output_dir / f"{args.slug}_{lang}_{q_label}.mp4").resolve()
 
         if args.master:
@@ -239,6 +243,7 @@ def main() -> int:
                 master_segments(
                     segs, out_path, Path(tmp), fps=args.fps,
                     bloom_opacity=args.bloom, music_db=args.music_db,
+                    is_4k=args.is_4k, shutter=args.shutter, custom_music=args.music,
                 )
         else:
             _concat_clips(rendered_mp4s, out_path, args.fps)
