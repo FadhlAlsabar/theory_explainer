@@ -10,9 +10,9 @@ AI explainers often fall apart into disconnected slide decks with robotic voices
 
 `/theory-explainer` renders crisp 16:9 `1080p60` (or `--4k`) videos from a single bilingual codebase across 3 modes:
 
-1. **Continuous Cinema 2D (default):** Pure `#000000` obsidian canvas (plus 4 opt-in obsidian accent moods: `classic`, `ember`, `cyber`, `thermal`), continuous carry transitions (`carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`), measured expo/spring curves, and restrained `MovingCameraScene` zooms (`>= 90%` of runtime).
-2. **Path-Locked Living Physical Motion:** Charge/current carriers (`make_path_flow`), traveling/standing AC waves (`make_path_wave`), and 90°-bending information packets (`make_signal_packets`) locked strictly onto the actual wire, curve, or channel geometry—with zero clip-art or confetti.
-3. **3D & Blender Accents (< 10%) & Optional Studio Swarm:** Sparing hero reveals via `EdgeThreeDVoiceoverScene` or optional headless Blender (`< 10%` runtime), plus multi-agent Studio Swarm (`@act1`, `@act2`, `@act3`, `@director`).
+1. **Studio Swarm (default):** Launches **`@act1`** (3D physics/volumetric `< 10%`), **`@act2`** (intuition/proofs), and **`@act3`** (look-dev/real-world applications) in parallel while **`@director`** runs 8 Hz continuity checks, roasts weak beats until fixed, and merges the strongest parts into one final master (`single-agent` mode available on request).
+2. **Continuous Cinema 2D (`>= 90%`):** Pure `#000000` obsidian canvas (plus 4 opt-in obsidian accent moods: `classic`, `ember`, `cyber`, `thermal`), continuous carry transitions (`carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`), measured expo/spring curves, and restrained `MovingCameraScene` zooms.
+3. **Path-Locked Living Physics & `< 10%` 3D/Blender:** Charge/current carriers (`make_path_flow`), traveling/standing AC waves (`make_path_wave`), and 90°-bending information packets (`make_signal_packets`) locked onto true geometry—plus sparing `ThreeDScene` or headless Blender hero shots (`< 10%` runtime).
 
 Every video includes automatically:
 
@@ -50,9 +50,9 @@ Prerequisites checked automatically by `scripts/check_env.py`:
    /theory-explainer explain Shannon entropy in English and Arabic with deep intuition
    ```
 
-3. **Concept, Script, Prewarm & Audit.** On open-ended topics, pick from 3 distinct visual carry concepts. The agent writes one shared scene codebase + one `narration.py` dictionary (`en` and `ar_fusha`), prewarms MP3s + `.words.json` maps (`--prewarm`), and clears `scripts/review_scenes.py` (`0` errors, no slide wipes or `<16pt` type).
-4. **Draft Oracle & Independent Review (`reviewer.md`).** Renders fast `480p15` drafts (`--disable_caching`), checks 8 Hz motion, continuity carry score (`>= 0.50`), and cadence contrast (`scripts/inspect_film.py`), and runs the 8-dimension reviewer fix-loop until `0` `[CRITICAL]` / `[MAJOR]` defects remain.
-5. **Render & Master (`1080p60` or `--4k`).** Renders final batches and masters with `--bloom 0.05` + sidechain-ducked audio (`--shutter` / `--music` / `--4k` optional), then verifies final contact sheets + `ffprobe` streams.
+3. **Studio Swarm & Audit (default):** The coordinator spawns `@director`, `@act1`, `@act2`, and `@act3` in parallel (or runs single-agent mode if you ask for *fast* / *no swarm*), writes shared scenes + `narration.py` (`en` and `ar_fusha`), prewarms MP3s + `.words.json` maps (`--prewarm`), and clears `scripts/review_scenes.py` (`0` errors).
+4. **Director Roast, Oracle & Reviewer Loop (`reviewer.md`):** Each act renders `480p15` drafts (`--disable_caching`), clears 8 Hz motion, continuity carry (`>= 0.50`), and cadence contrast (`scripts/inspect_film.py`), and iterates through `@director`'s Braintrust roast until `0` `[CRITICAL]` / `[MAJOR]` issues remain.
+5. **Merge & Master (`1080p60` or `--4k`):** `@director` cuts the strongest scenes + seamless bridges via `master_film.py` (`--bloom 0.05`, sidechain-ducked audio, `--shutter`/`--music`/`--4k` optional) and verifies final contact sheets + `ffprobe` streams.
 
 ## Make it yours
 
@@ -60,7 +60,7 @@ Override obsidian `mood` (`classic`, `ember`, `cyber`, `thermal`), `custom_sfx_d
 
 ## What's inside
 
-- [`SKILL.md`](skills/theory-explainer/SKILL.md) — Core bilingual craft rules, continuous carries, 6-stage pipeline, and optional Studio Swarm mode.
+- [`SKILL.md`](skills/theory-explainer/SKILL.md) — Default Studio Swarm workflow (`@director` + `@act1`/`@act2`/`@act3`), core bilingual craft rules, and 6-stage pipeline.
 - [`references/onetake-craft.md`](skills/theory-explainer/references/onetake-craft.md) — 3-concept pitch, continuous carry transitions, cadence contrast, and reference deconstruction.
 - [`reference.md`](skills/theory-explainer/reference.md) — `lib/motion.py` + `lib/stage.py` API, obsidian moods, path-locked motion, sustained `cue_mark`, and `style.json` schema.
 - [`reviewer.md`](skills/theory-explainer/reviewer.md) — 8-dimension Independent Video Reviewer rubric and mandatory defect fix-loop.

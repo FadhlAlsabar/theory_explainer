@@ -3,10 +3,11 @@ name: theory-explainer
 description: >-
   Turn any math, physics, CS, or engineering concept into a crisp cinema-grade
   1080p60 explainer video in English and/or Arabic (Fusha with natural English
-  technical terms). Uses ManimCE on pure #000000 canvas (zero dots/clutter),
-  continuous carry transitions, measured expo/spring curves, path-locked living
-  physical motion, topic-locked WordBoundary highlights, continuity & cadence
-  oracle + independent reviewer (reviewer.md), sparing 3D (<10% runtime),
+  technical terms). Runs by default as a Pixar x 3Blue1Brown Studio Swarm
+  (@director + @act1, @act2, @act3 via the swarm tool; single-agent mode on
+  request), using ManimCE on pure #000000 canvas, continuous carry transitions,
+  measured expo/spring curves, path-locked physical motion, WordBoundary highlights,
+  continuity oracle + 8-dimension reviewer (reviewer.md), sparing 3D (<10%),
   and restrained --bloom 0.05 mastering. Use for /theory-explainer,
   "make a 3Blue1Brown video", or فيديو تعليمي.
 ---
@@ -53,13 +54,22 @@ python "<skill_dir>/scripts/inspect_film.py" m_en_d/videos/s01_hook/480p15/S01Ho
 Read `qa/s01/report.txt` + `qa/s01/sheet_00.png` via `read_file`. Check `FREEZE_total = 0s`, `mean_carry >= 0.50`, `cadence_ratio`, `#000000` corners, Beat-1 audio `> -55 dB`, and all [eval.md](./eval.md) gates.
 
 ### 5. Independent Video Review & Defect Fix-Loop (`reviewer.md`)
-Run a fresh reviewer pass across all 7 dimensions in [reviewer.md](./reviewer.md). Re-render any fixed scene (`--disable_caching`) until `VERDICT: PASS (0 critical, 0 major)`.
+Run a fresh reviewer pass across all 8 dimensions in [reviewer.md](./reviewer.md). Re-render any fixed scene (`--disable_caching`) until `VERDICT: PASS (0 critical, 0 major)`.
 
 ### 6. Final `1080p60` (or `--4k`) Render & Mastering (`build_video.py` / `master_film.py`)
 ```powershell
 python "<skill_dir>/scripts/build_video.py" --manifest scenes_manifest.json --langs en,ar_fusha --slug topic --master
 ```
 Verify Beat-1 audio, final `inspect_film.py` contact sheet, and `ffprobe` streams before delivery.
+
+## Default Production Mode — Studio Swarm (`swarm` tool)
+
+By default, invoke the **`swarm` tool** as a mini Pixar × 3Blue1Brown studio (unless the user asks for *"single-agent"*, *"fast"*, or *"no swarm"*, in which case follow Stages 1–6 directly):
+
+1. **Spawn Roster (`swarm{action:"title"}` + `add`)**: Launch **`director`**, **`act1`** (Physics & Volumetric 3D `< 10%`), **`act2`** (Intuition, Geometric Proofs & Trees), **`act3`** (Look-Dev, Applications & Limits), plus **`monitor`** (only if `swarm_monitor` is available). Omit `model` unless the user specifies models; write `plan.json` if `swarm_pane` is loaded, and end the creation turn with `open_board`.
+2. **Isolate Folders & Shared Studio Spec**: Give each worker sole ownership of `act1\`, `act2\`, `act3\`, and `director\`/`final\`. Require `#000000` canvas, `1920x1080 @ 60 fps` (or `4K` w/ `--4k`), `< 10%` 3D/Blender share, continuous carry transitions (`lib/motion.py`), dry `THEORY_LANG` narration (`en-human`/`ar-fusha`, zero baked music), `review_scenes.py`, and `inspect_film.py` self-QA before posting `@director [draft-ready]`.
+3. **Director Roast & Re-Inspection Loop**: `@director` inspects all 3 cuts via `inspect_film.py` (8 Hz motion + Continuity & Cadence Oracle) + [reviewer.md](./reviewer.md) (8 dimensions), roasts weak framing, slide-swaps, `<16pt` text, or freezes (`>= 3.5s`), and requires `@act1`/`@act2`/`@act3` to fix and re-render until approved (`0` critical, `0` major).
+4. **Unified Cut & Final Master**: `@director` renders any brief anchor bridges in `director\`, merges the strongest scenes across all 3 acts via `master_film.py` (`--bloom 0.05`, felt-piano ducking, `-3.0 dBTP`) into `final\`, verifies `ffprobe` + contact sheet via `read_file`, and posts `@coordinator [done]`.
 
 ## Reference Map
 - **Continuous Carries, 3-Concept Pitch & Reference Deconstruction**: [references/onetake-craft.md](./references/onetake-craft.md)
