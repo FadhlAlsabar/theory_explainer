@@ -42,7 +42,7 @@ Every `theory-explainer` film must pass an **independent quality review** before
 - **Check**: Zero Arabic glyphs in `THEORY_LANG=en` (`bi_text` / `make_header`), valid `CUE_PARITY_MISMATCH` pass between EN & AR, and complete coverage up to any requested boundary.
 
 ### Dimension 8 — Audio, Sound Restraint & Stream Telemetry
-- **Check**: `BEAT1 AUDIO > -55 dB`, `AUDIO I` within `-24..-14 LUFS`, peak `<= -3.0 dBFS`, `SILENCES = none`, fewer SFX than beats (no robotic lockstep ticks), `3D < 10%`, `1920x1080` (or `3840x2160` w/ `--4k`) `@ 60 fps`, `aac 48000 Hz stereo`.
+- **Check**: `BEAT1 AUDIO > -55 dB`, `AUDIO I` within `-24..-14 LUFS`, peak `<= -3.0 dBFS`, `SILENCES = none`, fewer SFX than beats (no robotic lockstep ticks), `3D < 10%` enforced on **both every individual act and the final merged cut** (reject any 3D/Blender scene not allocated in `writer/studio_contract.json`), `1920x1080` (or `3840x2160` w/ `--4k`) `@ 60 fps`, `aac 48000 Hz stereo`.
 
 ## 3. Defect Output Format & Mandatory Fix-Loop
 
@@ -52,4 +52,4 @@ Every `theory-explainer` film must pass an **independent quality review** before
   Fix:      <exact code/narration/layout correction needed>
 ```
 
-**Shipping Rule**: `0` `[CRITICAL]` and `0` `[MAJOR]` defects allowed. Re-run `review_scenes.py`, re-render touched scenes (`--disable_caching`), and re-inspect `inspect_film.py` contact sheets until `VERDICT: PASS (0 critical, 0 major)`.
+**Shipping Rule**: `0` `[CRITICAL]` and `0` `[MAJOR]` defects allowed (`VERDICT: PASS (0 critical, 0 major)`). Re-run `review_scenes.py`, re-render touched scenes (`--disable_caching`), and re-inspect `inspect_film.py` contact sheets until clean. In Studio Swarm mode, acts have a **2-round roast cap** (polish `[MINOR]` notes within the 2 rounds; `[CRITICAL]` always blocks shipping even beyond 2 rounds).

@@ -3,12 +3,12 @@ name: theory-explainer
 description: >-
   Turn any math, physics, CS, or engineering concept into a crisp cinema-grade
   1080p60 explainer video in English and/or Arabic (Fusha with natural English
-  technical terms). Runs by default as a Pixar x 3Blue1Brown Studio Swarm
-  (@director + @act1, @act2, @act3 via the swarm tool; single-agent mode on
-  request), using ManimCE on pure #000000 canvas, continuous carry transitions,
-  measured expo/spring curves, path-locked physical motion, WordBoundary highlights,
-  continuity oracle + 8-dimension reviewer (reviewer.md), sparing 3D (<10%),
-  and restrained --bloom 0.05 mastering. Use for /theory-explainer,
+  technical terms). Runs by default as a 6-role Pixar x 3Blue1Brown Studio
+  Swarm (@director, @writer, @reviewer, @sound + competing 2D-first acts:
+  @act1-@act3 <= 15m, @act1-@act2 > 15m via the swarm tool; single-agent mode
+  on request), using ManimCE on pure #000000 canvas, continuous carries,
+  path-locked motion, WordBoundary highlights, sparing < 10% 3D hero slot,
+  and --bloom 0.05 mastering. Use for /theory-explainer,
   "make a 3Blue1Brown video", or فيديو تعليمي.
 ---
 
@@ -64,14 +64,15 @@ Verify Beat-1 audio, final `inspect_film.py` contact sheet, and `ffprobe` stream
 
 ## Default Production Mode — Studio Swarm (`swarm` tool)
 
-By default, invoke the **`swarm` tool** as a mini Pixar × 3Blue1Brown studio (unless the user asks for *"single-agent"*, *"fast"*, or *"no swarm"*, in which case follow Stages 1–6 directly):
+By default, invoke the **`swarm` tool** as a 6-role mini Pixar × 3Blue1Brown studio (unless the user asks for *"single-agent"*, *"fast"*, or *"no swarm"*, in which case follow Stages 1–6 directly):
 
-1. **Spawn Roster (`swarm{action:"title"}` + `add`)**: Launch **`director`**, **`act1`** (Physics & Volumetric 3D `< 10%`), **`act2`** (Intuition, Geometric Proofs & Trees), **`act3`** (Look-Dev, Applications & Limits), plus **`monitor`** (only if `swarm_monitor` is available). Omit `model` unless the user specifies models; write `plan.json` if `swarm_pane` is loaded, and end the creation turn with `open_board`.
-2. **Isolate Folders & Shared Studio Spec**: Give each worker sole ownership of `act1\`, `act2\`, `act3\`, and `director\`/`final\`. Require `#000000` canvas, `1920x1080 @ 60 fps` (or `4K` w/ `--4k`), `< 10%` 3D/Blender share, continuous carry transitions (`lib/motion.py`), dry `THEORY_LANG` narration (`en-human`/`ar-fusha`, zero baked music), `review_scenes.py`, and `inspect_film.py` self-QA before posting `@director [draft-ready]`.
-3. **Director Roast & Re-Inspection Loop**: `@director` inspects all 3 cuts via `inspect_film.py` (8 Hz motion + Continuity & Cadence Oracle) + [reviewer.md](./reviewer.md) (8 dimensions), roasts weak framing, slide-swaps, `<16pt` text, or freezes (`>= 3.5s`), and requires `@act1`/`@act2`/`@act3` to fix and re-render until approved (`0` critical, `0` major).
-4. **Unified Cut & Final Master**: `@director` renders any brief anchor bridges in `director\`, merges the strongest scenes across all 3 acts via `master_film.py` (`--bloom 0.05`, felt-piano ducking, `-3.0 dBTP`) into `final\`, verifies `ffprobe` + contact sheet via `read_file`, and posts `@coordinator [done]`.
+1. **Spawn Tiered 6-Role Roster (`swarm{action:"models"|"title"|"add"}`)**: Query `models` first. Spawn **`@director`**, **`@reviewer`**, and competing full-film acts (**`@act1`..`@act3`** for `<= 15m`; **`@act1`..`@act2`** for `> 15m`) on the flagship model (omit `model`), plus **`@writer`**, **`@sound`**, and optional **`@monitor`** (`swarm_monitor`) on a lighter model unless overridden. Load `swarm_pane` if available (`plan.json` + `open_board`). Follow [references/studio-swarm.md](./references/studio-swarm.md).
+2. **Contract-First & 2D-First Isolation**: `@writer` locks `writer/studio_contract.json` (shared chapters, symbols, carry anchors, and at most one `<= 10%` 3D hero slot) while `@sound` pre-builds `sound/sfx/`. Each act owns `act1/`, `act2/`, or `act3/` on `#000000` 2D (`>= 90%`), prewarms EN+AR audio (`--prewarm`), passes `review_scenes.py`, and renders fast `480p15` primary drafts (`--disable_caching`).
+3. **Parallel QA & Bounded 2-Round Roast**: `@reviewer` (8-dimension QA + per-act `< 10%` 3D gate in [reviewer.md](./reviewer.md)) and `@director` (framing/carry roast) send one combined `[roast]` per act, capped at 2 revision rounds unless a `[CRITICAL]` defect remains, until `0 critical, 0 major`.
+4. **Winning-Scenes-Only `1080p60` Bilingual Cut & Master**: `@director` locks `director/editorial_manifest.json` + bridges; only winning acts render their **selected winning scenes** at `1080p60` (or `--4k`) in BOTH EN + AR; `@sound` masters `final/` via `master_film.py`; `@reviewer` verifies `VERDICT: PASS (0 critical, 0 major)`.
 
 ## Reference Map
+- **6-Role Studio Swarm Roster, Contract & Choreography**: [references/studio-swarm.md](./references/studio-swarm.md)
 - **Continuous Carries, 3-Concept Pitch & Reference Deconstruction**: [references/onetake-craft.md](./references/onetake-craft.md)
 - **Stage API, Measured Curves, Moods, `cue_mark`, Audit CLI & `style.json`**: [reference.md](./reference.md)
 - **Independent Reviewer & QA Rubric**: [reviewer.md](./reviewer.md) · [eval.md](./eval.md)

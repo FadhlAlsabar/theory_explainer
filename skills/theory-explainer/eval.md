@@ -19,7 +19,7 @@ python "<skill_dir>/scripts/inspect_film.py" path/to/video.mp4 --out qa/scene_na
 | **Cadence Contrast** | `uniform_cadence = False` (`cadence_ratio >= 2.5x` across `4+` beats) | Metronome equal-length beats; vary quick reveals with calm reading holds. |
 | **Black Runs & Edge Clipping** | `0` black runs (`>= 0.35s`), `0` edge clipping runs | Blank transition gap or `MathTex`/cards touching frame border (`\|x\| > 6.4`, `\|y\| > 3.5`). |
 | **Corner Canvas RGB** | `[0, 0, 0]` (`<= 3` per channel) | Unwanted grey wash or glowing haze clamping corners off pure black. |
-| **3D / Blender Share** | `< 10%` of total runtime | Trim excess 3D scenes back to crisp 2D vector geometry. |
+| **3D / Blender Share** | `< 10%` of total runtime (per act AND final cut; only inside allocated `hero_3d_slot`) | Trim unallocated or excess 3D scenes back to crisp 2D vector geometry. |
 | **Audio Loudness, Ceiling & Beat-1** | `-24` to `-14 LUFS`, peak `<= -3.0 dBFS`, `beat1_mean_db > -55 dB`, `0` silences `>= 1.5s` | Hot clipping audio, silent Beat-1 Manim cache bug (`--disable_caching`), or dead voice gap. |
 | **Stream Spec (`ffprobe`)** | `h264`, `1920x1080` (or `3840x2160` w/ `--4k`), `60/1 fps`, `aac 48000 Hz stereo` | Mismatched segment frame rate or missing audio track. |
 
