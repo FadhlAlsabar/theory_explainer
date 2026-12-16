@@ -14,7 +14,18 @@ When the prompt is open-ended (no fixed PDF/handout structure and no "just make 
 | **Obsidian Mood** | `classic` (Cyan/Gold), `ember` (Amber/Coral), `cyber` (Mint/Violet), or `thermal` (Red/Yellow) via `get_palette(mood)`. |
 | **What It Rules Out** | What clichés this concept explicitly bans (e.g., "no card grids", "no axis swaps"). |
 
-## 2. Continuous Carry Transitions (`lib/motion.py`)
+## 2. Curiosity-Driven Inquiry & Visual Questioning
+
+Never recite theorems or definitions like a textbook or machine. Build every film as an active investigation that sparks genuine human curiosity:
+
+- **Flexible Mystery-First Arc**: Open from either a **real problem/friction** (e.g., noisy transmission lines corrupting bits -> naive repetition breaks down -> *"How much information is actually inside a signal?"* -> *Surprise* -> *Entropy*) or an **intriguing final result unpacked backward** to first principles—climbing question-by-question so every formula arrives as an earned answer.
+- **Socratic Visual Loop (`Question -> Naive Attempt -> Friction -> Intuition -> Formula`)**:
+  1. **Spark (`inquisitive` / `curious`)**: Pose a sharp question (`?` / `؟`) while the canvas stages the puzzle visibly (dashed target silhouette, pulsing `?` probe, anomaly highlight, or unresolved symmetry).
+  2. **Test (`skeptical` / `thoughtful`)**: Animate the naive/primitive attempt live so the viewer *sees* why it breaks or stalls—never skip straight to the final law.
+  3. **Click (`wonder` / `revelation`)**: Morph the failing geometry continuously (`carry_morph` / `carry_iris`) into the core intuition, letting `MathTex` emerge *after* the visual insight clicks.
+- **Human Non-Robotic Voice Delivery (EN & Arabic Fusha)**: Vary `emotion` presets across beats (`inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`, `warm`) instead of flat lecturing. Use natural wondering bridges—English (*"Wait—why did that fail?"*, *"What happens if we push this to the limit?"*) and Arabic Fusha (*"ولكن، لحظة... لماذا فشل هذا الحل؟"*, *"ماذا لو جرّبنا...؟"*, *"وهنا يبدأ السؤال الأعمق..."*).
+
+## 3. Continuous Carry Transitions (`lib/motion.py`)
 
 Never solve a beat change inside a scene with `FadeOut(*self.mobjects)` -> `FadeIn(next)`. Carry something live from the outgoing beat into the incoming one:
 
@@ -26,18 +37,18 @@ Never solve a beat change inside a scene with `FadeOut(*self.mobjects)` -> `Fade
 
 **Cross-Scene Anchor Handoff (Modular Scenes)**: End scene `s0N` with a crisp anchor positioned at clear coordinates (e.g., an isolated equation or glowing vector node at `ORIGIN`), and open `s0N+1` from that **exact same object/coordinate** so `master_film.py` crossfades feel like one unbroken take.
 
-## 3. Measured Curves & Restrained 3B1B Camera
+## 4. Measured Curves & Restrained 3B1B Camera
 
 - Ban uniform `smooth` everywhere: use **`snap_expo_out`** (`t80 ~= 0.23`) for snappy arrivals, **`whip_expo_in_out`** for camera glides and morphs, and **`spring_rate(...)`** for physical settles.
 - **Restrained 3B1B Camera**: Glide cleanly with `camera_glide(...)` / `camera_snap_to(...)` **only** when focus genuinely shifts scale or zone. **Zero** camera shake, **zero** handheld drift, and **zero** metronome left-right alternating reframing.
 - **Smart Stillness & >= 3x Cadence Contrast**: Vary beat lengths markedly (`~0.8s` snappy reveals next to calm `1.5–3.5s` reading holds on dense equations while diagrams breathe), and never leave `> 3.5s` unmotivated freezes.
 
-## 4. Anti-Clip-Art & Hybrid Sound Restraint
+## 5. Anti-Clip-Art & Hybrid Sound Restraint
 
 - **No Stock Clip-Art**: Never represent concepts with generic clip-art (sprocket cards, confetti specks, lightbulbs, dollar signs, gears, play icons). Show the living subject itself (real phase space, vector fields, true waveforms, actual signal packets).
 - **Sound Restraint**: Use fewer SFX than beats; prefer recorded CC0 WAVs in `custom_sfx_dir` when available or `>= 260 Hz` high-passed procedural SFX with micro-varispeed (`play_sfx(..., varispeed=0.03)`), and master below `-3.0 dBTP` (`alimiter=limit=0.708`).
 
-## 5. Reference Video Deconstruction (`analyze_ref.py`)
+## 6. Reference Video Deconstruction (`analyze_ref.py`)
 
 Only when the user supplies a reference video or URL:
 ```powershell

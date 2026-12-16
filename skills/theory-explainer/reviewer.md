@@ -29,8 +29,9 @@ Every `theory-explainer` film must pass an **independent quality review** before
 - **Check**: Are dynamic domains visibly alive while still allowing calm `1.5–3.5s` reading holds on dense equations (`FREEZE_total = 0s` for `>= 3.5s`), with `>= 3x` shot-length contrast (`uniform_cadence = False`) and restrained 3B1B camera moves (zero shake, zero metronome alternating pans)?
 - **Check**: **Zero** stock clip-art vocabulary (gears, coins, keys, film strips, confetti bursts) substituting for the actual subject diagram.
 
-### Dimension 4 — Mathematical, Physical & Narration Accuracy
+### Dimension 4 — Mathematical, Physical, Curiosity & Voice Accuracy
 - **Check**: Compare every `MathTex` formula, index, sign, conjugate (`*`), matrix entry, unit, and diagram label against source material and spoken narration.
+- **Check**: Reject robotic theorem-dump lecturing: verify visuals stage a concrete question or failing naive attempt *before* equations appear, and confirm varied human `emotion` prosody (`0` `MONOTONE_LECTURE` / `FLAT_EMOTION_DELIVERY` warnings).
 
 ### Dimension 5 — Sustained Topic-Locked Highlight Timing & Legibility
 - **Check**: Does `cue_mark` (`hold=True`) stay locked onto each explained symbol across consecutive frames until narration advances? Is every text/equation `>= 16pt`, completely still during reading holds, with `buff >= 0.25` padding and `EDGE CLIPPING RUNS: none`?

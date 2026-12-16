@@ -29,6 +29,7 @@ Run once per new project: `python "<skill_dir>/scripts/check_env.py"` (verifies 
 5. **Sustained Topic-Locked Highlights & Bilingual Single Codebase (`THEORY_LANG`)**: Hold `cue_mark` (`hold=True`) across each explained symbol's full spoken duration using `WordBoundary` sync (`en-human` & diacritized `ar-fusha` blending English technical terms), driven from one shared `narration.py` + `bi_text` + `make_header` codebase with EN/AR cue parity. Keep 3D/Blender hero shots `< 10%` of runtime.
 6. **Restrained Mastering & Sound Discipline**: Default `--bloom 0.05`, fewer SFX than beats (shared room `>= 260 Hz` high-passed SFX with micro-varispeed or CC0 `custom_sfx_dir`), sidechain-ducked felt-piano (or `--music <track>`), and `-3.0 dBTP` headroom (`--4k` & `--shutter` opt-in).
 7. **Mandatory Pre-Render Audit, Continuity Oracle & Reviewer Loop**: Always pass `--disable_caching` (to protect Beat-1 audio), clear `review_scenes.py`, inspect 8 Hz motion/continuity (`inspect_film.py`), and complete [reviewer.md](./reviewer.md) (`0` critical, `0` major).
+8. **Curiosity-Driven Inquiry & Expressive Human Voice**: Open from a real problem or intriguing result unpacked to first principles; advance question-by-question (`Question -> Naive Attempt -> Friction -> Intuition -> Formula`) with visual puzzles (`?` probes, live failing tests) and varied human prosody (`inquisitive`, `curious`, `skeptical`, `wonder`, `revelation`)—never dry robotic lecturing.
 
 ## 6-Stage Token-Efficient Pipeline
 
@@ -44,7 +45,7 @@ Plan 3–7 scenes (`45–90s`, or 8–12 for deep chapters) using short filename
 python "<skill_dir>/scripts/build_video.py" --prewarm narration.py --langs en,ar_fusha --workers 8
 python "<skill_dir>/scripts/review_scenes.py" --project-dir . --langs en,ar_fusha
 ```
-Fix all `[ERROR]` findings and resolve `[WARN]` flags (`SLIDE_WIPE_RESET`, `TINY_FONT`, `RAW_MATH_IN_TEXT`, `TRANSIENT_CUE`, `UNCLEANED_DECIMAL_UPDATER`).
+Fix all `[ERROR]` findings and resolve `[WARN]` flags (`SLIDE_WIPE_RESET`, `TINY_FONT`, `RAW_MATH_IN_TEXT`, `TRANSIENT_CUE`, `UNCLEANED_DECIMAL_UPDATER`, `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`).
 
 ### 4. Draft Renders & Continuity Oracle (`inspect_film.py`)
 ```powershell
@@ -73,6 +74,6 @@ By default, invoke the **`swarm` tool** as a 6-role mini Pixar × 3Blue1Brown st
 
 ## Reference Map
 - **6-Role Studio Swarm Roster, Contract & Choreography**: [references/studio-swarm.md](./references/studio-swarm.md)
-- **Continuous Carries, 3-Concept Pitch & Reference Deconstruction**: [references/onetake-craft.md](./references/onetake-craft.md)
+- **Curiosity-Driven Inquiry, Continuous Carries & Reference Analysis**: [references/onetake-craft.md](./references/onetake-craft.md)
 - **Stage API, Measured Curves, Moods, `cue_mark`, Audit CLI & `style.json`**: [reference.md](./reference.md)
 - **Independent Reviewer & QA Rubric**: [reviewer.md](./reviewer.md) · [eval.md](./eval.md)

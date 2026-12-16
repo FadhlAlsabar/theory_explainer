@@ -9,7 +9,7 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
 | Role | Name | Model Tier | Target Duration | Workspace Ownership | Responsibility |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Director** | `@director` | Flagship (inherit) | Always | `director/` + `final/` | Editorial vision, creative roast, winner selection (`editorial_manifest.json`), transitions/bridges, final delivery. |
-| **Writer** | `@writer` | Lighter/faster | Always | `writer/` | Locks shared outline, chapter boundaries, symbol table, pacing budget, and explicit `< 10%` 3D hero slot in `studio_contract.json`. |
+| **Writer** | `@writer` | Lighter/faster | Always | `writer/` | Locks shared outline, chapter curiosity chain (`entry_hook_mode`, questions, naive tests, insights), symbol table, pacing budget, and `< 10%` 3D hero slot in `studio_contract.json`. |
 | **Sound** | `@sound` | Lighter/faster | Always | `sound/` + `final/` | Pre-builds restrained SFX library (`sfx/`) + background score profile before assembly; runs final `master_film.py` loudness/bloom mastering. |
 | **Reviewer** | `@reviewer` | Flagship (inherit) | Always | Read-only + QA reports | Forensic 8-dimension QA ([`../reviewer.md`](../reviewer.md)), `review_scenes.py`, `inspect_film.py` Continuity Oracle, EN/AR math parity, strict `< 10%` 3D gate. |
 | **Act 1** | `@act1` | Flagship (inherit) | Always | `act1/` | **Tactile Intuition & Living Simulation** lens (when `> 15 min`, also blends Real-World Systems & Edge Cases). |
@@ -41,6 +41,7 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
   "topic": "string",
   "slug": "string",
   "target_minutes": 10,
+  "entry_hook_mode": "problem_first | result_back_to_basics",
   "active_acts": ["act1", "act2", "act3"],
   "primary_draft_lang": "en",
   "final_langs": ["en", "ar_fusha"],
@@ -52,6 +53,9 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
       "id": "ch01_hook",
       "scene_file": "s01_hook.py",
       "title_en": "...",
+      "opening_question": "Genuine curiosity question posed before the math lands?",
+      "naive_attempt": "Primitive intuitive attempt shown failing or hitting friction on screen",
+      "aha_insight": "Intuitive visual breakthrough that earns the equation",
       "target_sec": 60,
       "carry_anchor": "shared coordinate / symbol surviving into next chapter",
       "is_3d_hero": false
@@ -83,7 +87,7 @@ Phase 4 (Winners & Master)   @director picks winners -> Winners render 1080p60 E
 
 ### Phase 2 — Single-Codebase Build & Fast `480p15` Drafts
 Once `[contract-ready]` lands, `@act1`, `@act2`, and (if `<= 15m`) `@act3` work strictly inside their own directories (`act1/`, `act2/`, `act3/`):
-1. Write clean bilingual single-codebase scenes driven by `THEORY_LANG` (`en` / `ar_fusha`), prewarm Edge-TTS narration with `--prewarm` to catch zero-word timings early, and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`).
+1. Write clean bilingual single-codebase scenes driven by `THEORY_LANG` (`en` / `ar_fusha`), prewarm Edge-TTS narration with `--prewarm` to catch zero-word timings early, and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`). Stage visual questions (`?` probes, dashed puzzles, failing naive tests before equations) and vary expressive `emotion` presets (`inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`) so `review_scenes.py` emits zero `MONOTONE_LECTURE` or `FLAT_EMOTION_DELIVERY` warnings.
 2. Run headless static audit (`review_scenes.py`) before rendering.
 3. Render fast drafts **in primary draft language only** (`-ql --fps 15 --disable_caching`, ~`480p15`) so iteration takes seconds rather than minutes.
 4. Run `inspect_film.py` (`--fps 8` Continuity Oracle + contact sheets + `read_file` inspection) to self-verify before posting `@director @reviewer [draft-ready] <act_id> <manifest_path>`.

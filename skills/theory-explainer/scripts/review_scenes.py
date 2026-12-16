@@ -3,6 +3,7 @@ Automated AST & static engineering reviewer for theory-explainer projects.
 
 Audits `narration.py` and scene modules (`s[0-9][0-9]_*.py` or `--files`) for:
   - Missing bilingual SCRIPTS keys or raw LaTeX/ASCII syntax in TTS prose
+  - Curiosity questions (`?` / `؟`) and expressive emotion variety across beats
   - Stray `make_arabic_text` calls when English (`en`) is enabled
   - Missing language keys or transient `hold=False` cues in `cue_mark`/`cue_focus`
   - Banned background scatter dots, stars, `make_ambient_field`, or `make_ambient_aura`
@@ -91,17 +92,30 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
         findings.append(Finding("ERROR", fname, 1, "NO_SCRIPTS_DICT", "SCRIPTS literal dictionary not found in narration.py."))
         return findings
 
+    beat_count = 0
+    question_beats = 0
+    emotions_seen: set[str] = set()
+
     for k_node, v_node in zip(scripts_dict.keys, scripts_dict.values):
         beat_key = _extract_str_constant(k_node) if k_node is not None else "<dynamic>"
         line_no = getattr(k_node or v_node, "lineno", 1)
         if not isinstance(v_node, ast.Dict):
             findings.append(Finding("ERROR", fname, line_no, "BAD_BEAT_ENTRY", f"SCRIPTS[{beat_key!r}] must be a dict."))
             continue
+        beat_count += 1
         entry_keys: dict[str, tuple[int, str | None]] = {}
         for ek, ev in zip(v_node.keys, v_node.values):
             ks = _extract_str_constant(ek) if ek is not None else None
             if ks is not None:
                 entry_keys[ks] = (getattr(ev, "lineno", line_no), _extract_str_constant(ev))
+
+        emo_val = entry_keys.get("emotion", (line_no, None))[1]
+        if emo_val and emo_val.strip():
+            emotions_seen.add(emo_val.strip().lower())
+        else:
+            emotions_seen.add("warm")
+
+        has_question = False
         for lang in langs:
             if lang not in entry_keys:
                 findings.append(Finding("ERROR", fname, line_no, "MISSING_SCRIPT_LANG", f"SCRIPTS[{beat_key!r}] is missing '{lang}' narration."))
@@ -110,6 +124,8 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
                 if text_val is not None and not text_val.strip():
                     findings.append(Finding("ERROR", fname, v_line, "EMPTY_SCRIPT", f"SCRIPTS[{beat_key!r}]['{lang}'] is empty."))
                 elif text_val is not None:
+                    if "?" in text_val or "\u061f" in text_val:
+                        has_question = True
                     m = RAW_TTS_RE.search(text_val)
                     if m:
                         findings.append(
@@ -118,6 +134,24 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
                                 f"SCRIPTS[{beat_key!r}]['{lang}'] contains raw math syntax ({m.group(0)!r}); write spoken words instead.",
                             )
                         )
+        if has_question:
+            question_beats += 1
+
+    if beat_count >= 4:
+        if question_beats == 0:
+            findings.append(
+                Finding(
+                    "WARN", fname, 1, "MONOTONE_LECTURE",
+                    "Narration has 0 curiosity questions ('?' / '؟') across 4+ beats. Spark curiosity by posing questions and letting formulas emerge as answers.",
+                )
+            )
+        if len(emotions_seen) < 2:
+            findings.append(
+                Finding(
+                    "WARN", fname, 1, "FLAT_EMOTION_DELIVERY",
+                    "Narration uses only 1 emotion preset across 4+ beats. Vary emotion ('inquisitive', 'curious', 'skeptical', 'thoughtful', 'wonder', 'revelation') for human non-robotic delivery.",
+                )
+            )
     return findings
 
 

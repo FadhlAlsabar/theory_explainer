@@ -16,6 +16,7 @@ AI explainers often fall apart into disconnected slide decks with robotic voices
 
 Every video includes automatically:
 
+- **Curiosity-Driven Socratic Storytelling & Human Prosody:** Opens from real engineering problems or surprising results back to first principles, staging visual questions and broken naive tests before equations emerge, voiced with varied human emotion presets (`inquisitive`, `curious`, `skeptical`, `wonder`, `revelation`)—zero robotic lecturing.
 - **Sustained topic-locked visual pointers (`cue_mark` / `cue_focus`):** Highlights, underlines, circles, arrows, and braces driven by `WordBoundary` timestamps that hold onto each explained symbol until narration moves on.
 - **Single-codebase bilingual narration (`THEORY_LANG`, `bi_text`, `make_header`):** Natural English (`en-US-AndrewMultilingualNeural`) and fully diacritized Arabic Fusha blending English technical terms (`ar-JO-TaimNeural`), generated free with Edge-TTS and emotion prosody presets.
 - **Continuity Oracle, Cadence Check & Independent Reviewer (`review_scenes.py` + `inspect_film.py` + `reviewer.md`):** Measures per-boundary carry scores (`>= 0.50`), beat cadence contrast (`>= 2.5–3x`), smart stillness (`1.5–3.5s` calm reading holds vs `>= 3.5s` accidental freezes), `>= 16pt` legibility, Beat-1 audio, and 8-dimension defect checks via single-image contact sheets.
