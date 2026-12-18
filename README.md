@@ -11,7 +11,7 @@ AI explainers often fall apart into disconnected slide decks with robotic voices
 `/theory-explainer` renders crisp 16:9 `1080p60` (or `--4k`) videos from a single bilingual codebase across 3 modes:
 
 1. **6-Role 2D-First Studio Swarm (default):** Spawns **`@director`**, **`@writer`**, **`@reviewer`**, and **`@sound`** plus competing full-film acts (**`@act1`–`@act3`** for `<= 15m`; **`@act1`–`@act2`** for `> 15m`), with flagship models pinned on `@director`/`@reviewer`/`@act*` and lighter models on `@writer`/`@sound`/`@monitor` (plus a Director-allocated `< 10%` 3D hero slot; `single-agent` mode available on request).
-2. **Continuous Cinema 2D (`>= 90%`):** Pure `#000000` obsidian canvas (plus 4 opt-in obsidian accent moods: `classic`, `ember`, `cyber`, `thermal`), continuous carry transitions (`carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`), measured expo/spring curves, and restrained `MovingCameraScene` zooms.
+2. **Continuous Cinema 2D (`>= 90%`) & GSAP-Inspired 3B1B Motion:** Pure `#000000` obsidian canvas (4 opt-in moods: `classic`, `ember`, `cyber`, `thermal`), continuous carry transitions (`carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`), GSAP-compatible curves (`expo.in` slow-creep exponential curve takeoffs, `slow_mo` inflection hovers, `cubic_bezier`, `spring_rate`), reactive curve tracers (`make_curve_tracer`), directional staggers, `flip_layout`, and live interactive parameter sliders.
 3. **Path-Locked Living Physics & `< 10%` 3D/Blender:** Charge/current carriers (`make_path_flow`), traveling/standing AC waves (`make_path_wave`), and 90°-bending information packets (`make_signal_packets`) locked onto true geometry—plus sparing `ThreeDScene` or headless Blender hero shots (`< 10%` runtime).
 
 Every video includes automatically:
@@ -63,7 +63,8 @@ Override obsidian `mood` (`classic`, `ember`, `cyber`, `thermal`), `custom_sfx_d
 
 - [`SKILL.md`](skills/theory-explainer/SKILL.md) — Default 6-role Studio Swarm workflow, core bilingual craft rules, and 6-stage pipeline.
 - [`references/studio-swarm.md`](skills/theory-explainer/references/studio-swarm.md) — 6-role roster (`<= 15m`/`> 15m` act scaling), tiered models, `studio_contract.json` schema, and 4-phase choreography.
-- [`references/onetake-craft.md`](skills/theory-explainer/references/onetake-craft.md) — 3-concept pitch, continuous carry transitions, cadence contrast, and reference deconstruction.
+- [`references/onetake-craft.md`](skills/theory-explainer/references/onetake-craft.md) — Curiosity-driven Socratic inquiry, continuous carry transitions, cadence contrast, and reference deconstruction.
+- [`references/gsap-motion.md`](skills/theory-explainer/references/gsap-motion.md) — GSAP-inspired ManimCE motion engine (`expo.in` curve tracers, `slow_mo`, `cubic_bezier`, staggers, `flip_layout`, interactive sliders).
 - [`reference.md`](skills/theory-explainer/reference.md) — `lib/motion.py` + `lib/stage.py` API, obsidian moods, path-locked motion, sustained `cue_mark`, and `style.json` schema.
 - [`reviewer.md`](skills/theory-explainer/reviewer.md) — 8-dimension Independent Video Reviewer rubric and mandatory defect fix-loop.
 - [`eval.md`](skills/theory-explainer/eval.md) — Continuity oracle, smart stillness, cadence contrast, AST gates, and contact-sheet inspection rubric.

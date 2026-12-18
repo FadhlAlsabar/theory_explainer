@@ -39,7 +39,7 @@ Never solve a beat change inside a scene with `FadeOut(*self.mobjects)` -> `Fade
 
 ## 4. Measured Curves & Restrained 3B1B Camera
 
-- Ban uniform `smooth` everywhere: use **`snap_expo_out`** (`t80 ~= 0.23`) for snappy arrivals, **`whip_expo_in_out`** for camera glides and morphs, and **`spring_rate(...)`** for physical settles.
+- Ban uniform `smooth` everywhere: use **`snap_expo_out`** (`t80 ~= 0.23`), **`whip_expo_in_out`**, **`spring_rate(...)`**, and **`gsap_ease(...)`** (`"expo.in"` for slow x-axis creep into exponential takeoff, `"slow(0.5, 0.7)"` for inflection pauses, `make_curve_tracer`, directional `stagger_play`, and `make_interactive_slider` — see [gsap-motion.md](./gsap-motion.md)).
 - **Restrained 3B1B Camera**: Glide cleanly with `camera_glide(...)` / `camera_snap_to(...)` **only** when focus genuinely shifts scale or zone. **Zero** camera shake, **zero** handheld drift, and **zero** metronome left-right alternating reframing.
 - **Smart Stillness & >= 3x Cadence Contrast**: Vary beat lengths markedly (`~0.8s` snappy reveals next to calm `1.5–3.5s` reading holds on dense equations while diagrams breathe), and never leave `> 3.5s` unmotivated freezes.
 

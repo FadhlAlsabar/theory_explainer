@@ -9,6 +9,10 @@ Import from `lib` (add `<skill_dir>` to `sys.path`, then `from lib import ...`):
 | Helper | Purpose |
 | :--- | :--- |
 | `snap_expo_out(t)` / `whip_expo_in_out(t)` / `ease_out_cubic(t)` | Measured curves (`snap_expo_out` hits `t80 ~= 0.23` for snappy arrivals; `whip_expo_in_out` drives camera glides and morphs). |
+| `gsap_ease(spec)` / `expo_in` / `slow_mo` / `cubic_bezier` / `remap` | GSAP-compatible easing vocabulary (`"expo.in"` x-axis creep -> exponential takeoff, `"power1..4.inOut"`, `"slow(0.5, 0.7)"`, `"back.out"`, `"elastic.out"`, `"cubic-bezier(...)"`) + `mapRange` utility. |
+| `make_curve_tracer(...)` / `play_curve_trace(...)` | Reactive 3B1B curve + glowing dot + optional drop lines & tangent vector; animate with `ease="expo.in"` for slow start into steep takeoff (call `tracer["cleanup"]()`). |
+| `animate_along_path(...)` / `draw_stroke_segment(...)` | Glide/auto-rotate along any curve tangent (`MotionPath`), or animate a traveling/progressive stroke slice (`DrawSVG`). |
+| `stagger_play(...)` / `flip_layout(...)` / `make_interactive_slider(...)` | Center/edge/index staggers, surviving-object FLIP layout morphs, and `#000000` interactive `ValueTracker` sliders (call `slider["cleanup"]()`). |
 | `spring_rate(stiffness=180.0, damping=18.0)` | Normalized damped harmonic spring curve returning `0 -> 1` with natural physical settle. |
 | `carry_morph(scene, src, dst, run_time=0.85, fade_out_others=None)` | Morphs surviving `src` directly into `dst` (zero fade-to-black swap). |
 | `carry_iris(scene, anchor, next_group, run_time=0.95, keep_anchor=False)` | Grows `next_group` outward from `anchor`'s center (`GrowFromPoint` + `snap_expo_out`). |
