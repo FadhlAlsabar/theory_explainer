@@ -4,6 +4,8 @@ By default, `/theory-explainer` runs as a **mini Pixar x 3Blue1Brown Studio Swar
 
 ## 1. Roster & Length-Based Scaling
 
+**Language Gate First**: Before spawning any worker, ask the user whether they want the video in **Arabic (Fusha)**, **English**, or **Both** (unless they already explicitly specified the language in their prompt), and lock only the selected language(s) in `studio_contract.json` (`primary_draft_lang` and `final_langs`).
+
 Check requested target duration first (`<= 15 min` vs `> 15 min`):
 
 | Role | Name | Model Tier | Target Duration | Workspace Ownership | Responsibility |

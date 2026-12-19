@@ -18,7 +18,8 @@ Create cinema-grade `16:9` animated explainers in **English**, **Arabic (Fusha +
 
 ## Preflight
 
-Run once per new project: `python "<skill_dir>/scripts/check_env.py"` (verifies ManimCE, Edge-TTS, Mutagen, NumPy, SciPy, Pillow, FFmpeg/FFprobe, LaTeX/`dvisvgm`, optional Blender & `yt-dlp`).
+- **0. Confirm Language First (Mandatory)**: Before running any preflight checks, scripting, or spawning a Studio Swarm, ask the user whether they want the video in **Arabic (Fusha)**, **English**, or **Both**—unless they already explicitly specified the language in their prompt. Pass only the chosen language(s) to `--langs` and `studio_contract.json`.
+- **1. Check Environment**: Run once per new project: `python "<skill_dir>/scripts/check_env.py"` (verifies ManimCE, Edge-TTS, Mutagen, NumPy, SciPy, Pillow, FFmpeg/FFprobe, LaTeX/`dvisvgm`, optional Blender & `yt-dlp`).
 
 ## Core Rules (Read Once, Apply Everywhere)
 
@@ -67,7 +68,7 @@ Verify Beat-1 audio, final `inspect_film.py` contact sheet, and `ffprobe` stream
 
 By default, invoke the **`swarm` tool** as a 6-role mini Pixar × 3Blue1Brown studio (unless the user asks for *"single-agent"*, *"fast"*, or *"no swarm"*, in which case follow Stages 1–6 directly):
 
-1. **Spawn Tiered 6-Role Roster (`swarm{action:"models"|"title"|"add"}`)**: Query `models` first. Spawn **`@director`**, **`@reviewer`**, and competing full-film acts (**`@act1`..`@act3`** for `<= 15m`; **`@act1`..`@act2`** for `> 15m`) on the flagship model (omit `model`), plus **`@writer`**, **`@sound`**, and optional **`@monitor`** (`swarm_monitor`) on a lighter model unless overridden. Load `swarm_pane` if available (`plan.json` + `open_board`). Follow [references/studio-swarm.md](./references/studio-swarm.md).
+1. **Spawn Tiered 6-Role Roster (`swarm{action:"models"|"title"|"add"}`)**: Confirm the user's language choice first (**Step 0**), then query `models`. Spawn **`@director`**, **`@reviewer`**, and competing full-film acts (**`@act1`..`@act3`** for `<= 15m`; **`@act1`..`@act2`** for `> 15m`) on the flagship model (omit `model`), plus **`@writer`**, **`@sound`**, and optional **`@monitor`** (`swarm_monitor`) on a lighter model unless overridden. Load `swarm_pane` if available (`plan.json` + `open_board`). Follow [references/studio-swarm.md](./references/studio-swarm.md).
 2. **Contract-First & 2D-First Isolation**: `@writer` locks `writer/studio_contract.json` (shared chapters, symbols, carry anchors, and at most one `<= 10%` 3D hero slot) while `@sound` pre-builds `sound/sfx/`. Each act owns `act1/`, `act2/`, or `act3/` on `#000000` 2D (`>= 90%`), prewarms EN+AR audio (`--prewarm`), passes `review_scenes.py`, and renders fast `480p15` primary drafts (`--disable_caching`).
 3. **Parallel QA & Bounded 2-Round Roast**: `@reviewer` (8-dimension QA + per-act `< 10%` 3D gate in [reviewer.md](./reviewer.md)) and `@director` (framing/carry roast) send one combined `[roast]` per act, capped at 2 revision rounds unless a `[CRITICAL]` defect remains, until `0 critical, 0 major`.
 4. **Winning-Scenes-Only `1080p60` Bilingual Cut & Master**: `@director` locks `director/editorial_manifest.json` + bridges; only winning acts render their **selected winning scenes** at `1080p60` (or `--4k`) in BOTH EN + AR; `@sound` masters `final/` via `master_film.py`; `@reviewer` verifies `VERDICT: PASS (0 critical, 0 major)`.
