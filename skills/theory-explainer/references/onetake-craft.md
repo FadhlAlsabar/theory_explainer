@@ -25,11 +25,12 @@ Never recite theorems or definitions like a textbook or machine. Build every fil
   3. **Click (`wonder` / `revelation`)**: Morph the failing geometry continuously (`carry_morph` / `carry_iris`) into the core intuition, letting `MathTex` emerge *after* the visual insight clicks.
 - **Human Non-Robotic Voice Delivery (EN & Arabic Fusha)**: Vary `emotion` presets across beats (`inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`, `warm`) instead of flat lecturing. Use natural wondering bridges—English (*"Wait—why did that fail?"*, *"What happens if we push this to the limit?"*) and Arabic Fusha (*"ولكن، لحظة... لماذا فشل هذا الحل؟"*, *"ماذا لو جرّبنا...؟"*, *"وهنا يبدأ السؤال الأعمق..."*).
 
-## 3. Dense Wide-Canvas & Dim-and-Spotlight (`lib/motion.py`)
+## 3. Connected Wide-Canvas & Dim-and-Spotlight (`lib/motion.py`)
 
-Never leave a wide `16:9` screen empty with only 1–2 oversized elements. Pack **5–10 compact steps or 2–4 linked diagrams** onto **one persistent canvas**, then steer attention smoothly:
-- **`spotlight_focus(scene, active, peers, dim_opacity=0.22)`**: Smoothly dims non-active diagrams/steps (`~0.22`) while keeping `active` sharp (`1.0`). When explaining the next zone, swap `active` — zero slide wipes, full spatial memory!
-- **`tuck_and_reveal(scene, existing, incoming, tuck_shift=UP*1.4, tuck_scale=0.82, tuck_opacity=0.32)`**: Lifts, shrinks, and dims completed blocks upward/aside while sliding the next step cleanly underneath so everything builds continuously on one board.
+When ideas, diagrams, or derivation steps are **genuinely connected**, park only the *related* pieces neatly on the wide `16:9` canvas — left, right, or top — in clean 3B1B composition (5–10 compact linked steps or 2–4 related visuals), and steer attention smoothly:
+- **`spotlight_focus(scene, active, peers, dim_opacity=0.22)`**: Smoothly dims non-active linked diagrams/steps (`~0.22`, preserving hollow shapes) while keeping `active` sharp (`1.0`). Swap `active` as narration moves — zero abrupt cuts, full visual continuity!
+- **`tuck_and_reveal(scene, existing, incoming, tuck_shift=UP*1.4, tuck_scale=0.82, tuck_opacity=0.32)`**: Lifts, shrinks, and dims completed *related* blocks upward or aside (left/right/top) while revealing the next step cleanly in the freed space.
+- **When moving to a fresh, unrelated idea**: Do **not** force unrelated clutter onto one screen. Let old visuals exit naturally via smooth 3B1B animations and continuous carries (`carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `camera_glide`).
 
 ## 4. Continuous Carry Transitions (`lib/motion.py`)
 

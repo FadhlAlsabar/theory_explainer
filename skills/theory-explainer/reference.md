@@ -19,8 +19,8 @@ Import from `lib` (add `<skill_dir>` to `sys.path`, then `from lib import ...`):
 | `carry_zoom_through(scene, target, next_group, zoom_scale=0.16, run_time=1.05)` | Pushes `MovingCameraScene` into `target`, swaps into `next_group`, and settles frame cleanly. |
 | `carry_gather_seal(scene, cast_group, final_mobj, run_time=1.0)` | Collapses active diagram elements cleanly into the concluding law/badge. |
 | `carry_bracket_swap(scene, left_br, right_br, old_expr, new_expr)` | Holds parentheses/brackets anchored while swapping interior expressions. |
-| `spotlight_focus(scene, active, peers, dim_opacity=0.22)` | Keeps 3–6 visual zones on one wide canvas: dims `peers` smoothly while highlighting `active` (zero slide wipes). |
-| `tuck_and_reveal(scene, existing, incoming, tuck_shift=UP*1.4, tuck_scale=0.82, tuck_opacity=0.32)` | Lifts/shrinks/dims finished blocks upward/aside while revealing the next step cleanly underneath (fits 5–10 steps on one board). |
+| `spotlight_focus(scene, active, peers, dim_opacity=0.22)` | For **connected** diagrams/steps parked left, right, or top on one wide canvas: dims `peers` smoothly (preserving hollow shapes) while highlighting `active`. |
+| `tuck_and_reveal(scene, existing, incoming, tuck_shift=UP*1.4, tuck_scale=0.82, tuck_opacity=0.32)` | Lifts/shrinks/dims *related* prior blocks upward or aside while revealing the next step cleanly in the freed space (pairs with natural carries when topics shift). |
 | `camera_glide(scene, target_pos, width=None, run_time=0.95)` / `camera_snap_to(scene, mobj, pad=1.35)` | Restrained 3B1B camera moves (**zero** shake, **zero** float, **zero** metronome oscillation). |
 
 ## 2. Studio Stage Library (`lib/stage.py`)

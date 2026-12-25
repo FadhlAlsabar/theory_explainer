@@ -31,7 +31,7 @@ Most AI-generated explainer videos degrade into sparse PowerPoint slides with ro
 | Capability | How It Works |
 | :--- | :--- |
 | **3Blue1Brown Core Identity** | Conceptual intuition, curves, phasors, circuits, fields, and live sliders stay strictly 3B1B-style on `#000000` (`MathTex`, `--bloom 0.05`, zero scatter dots or glare). |
-| **Dense Wide-Canvas & Spotlight** | No sparse 1-diagram slides. `spotlight_focus(active, peers, dim_opacity=0.22)` dims sibling panels while preserving hollow shapes, and `tuck_and_reveal` lifts finished blocks up/aside so **5–10 steps** stay readable together. |
+| **Connected Wide-Canvas & Spotlight** | When ideas are **connected**, related diagrams and prior steps stay neatly parked left, right, or top — `spotlight_focus(active, peers, dim_opacity=0.22)` dims siblings (keeping hollow shapes hollow) and `tuck_and_reveal` frees space gracefully, paired with natural 3B1B carries when moving to a fresh idea. |
 | **Pen-Free Handwritten Derivations** | Used **specifically for derivations & worked numerical examples**: neat vectorized **`PlaypenSans.ttf`** strokes (`show_pen=False`, proper handwritten `1`, upright serif `I`, dotted `i`/`j`) inside a 2-column `ScrollingBlackboard`, aligned on `=` and synced token-by-token to voice. |
 | **Continuous Carries & GSAP Motion** | `carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`, plus `expo.in` curve tracers, `slow_mo`, `spring_rate`, staggers, and interactive `ValueTracker` sliders. |
 | **Path-Locked Living Physics** | `make_path_flow`, `make_path_wave`, and `make_signal_packets` travel strictly along exact wire/curve geometry. |
