@@ -7,10 +7,10 @@ Brings the calm, clear step-by-step teaching feel of a live marker/stylus whiteb
 1. **Derivations & Worked Examples Use Live Pen Strokes**: Write every algebraic derivation, numerical example, and quick scratch note stroke-by-stroke using `pen_draw(...)` / `pen_derive_steps(...)` instead of popping full equations in at once.
 2. **Sleek Pen Nib Only — Never a Hand Image**: `make_pen_nib(...)` places a minimal stylus tip directly on the active stroke point and fades out cleanly after each line. Never paste a photographed or cartoon hand over the canvas.
 3. **Calm, Unhurried Teaching Pace**: Pair `pen_derive_steps(..., step_run_time=1.8, pause_between=0.7)` with `emotion="board"` (`-7%` rate) so the viewer actually follows every line before the next step begins.
-4. **Organic Sketch Geometry**: Frame key ideas, inputs, and answers with seeded Rough.js-style `make_sketch_box`, `make_sketch_circle`, `make_sketch_arrow`, `make_sketch_line`, and `make_sketch_underline`.
+4. **Zero Pointing Arrows — Use 3B1B Translucent Shading (`cue_mark`)**: During derivations and worked examples, **do not draw pointing arrows**. Highlight each explained symbol or step with sustained 3Blue1Brown-style translucent shading (`cue_mark(..., style="shade", hold=True)`), paired with organic `make_sketch_box`, `make_sketch_circle`, `make_sketch_line`, or `make_sketch_underline` when framing a final answer.
 
 ```python
-from lib import make_handwritten_note, make_sketch_box, make_sketch_underline, pen_derive_steps, pen_draw
+from lib import cue_mark, make_handwritten_note, make_sketch_box, pen_derive_steps, pen_draw, speak
 
 steps = [
     make_handwritten_note("Example: double the input voltage", font_size=24, color=GOLD),
@@ -18,6 +18,9 @@ steps = [
     MathTex("P_{new} = (2V)^2 / R = 4P", font_size=40),
 ]
 block = pen_derive_steps(self, steps, step_run_time=1.8, pause_between=0.75, show_pen=True, pen_color=CYAN)
+with speak(self, SCRIPTS, "double_v", emotion="board") as tr:
+    cue_mark(self, tr, {"en": ["voltage"]}, steps[1], style="shade", color=GOLD, hold=True)
+    cue_mark(self, tr, {"en": ["four"]}, steps[2], style="shade", color=MINT, hold=True)
 box = make_sketch_box(steps[-1], color=MINT, seed=9)
 pen_draw(self, box, run_time=0.9, show_pen=True, pen_color=MINT)
 ```

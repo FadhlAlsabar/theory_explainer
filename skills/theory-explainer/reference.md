@@ -57,7 +57,7 @@ with speak(self, SCRIPTS, "ohms_law") as tr:
 | Helper | Purpose |
 | :--- | :--- |
 | `make_pen_nib(...)` / `make_handwritten_note(...)` | Minimalist stylus tip anchored at `ORIGIN` (no hand image) + installed handwriting font note (`>= 18pt`). |
-| `make_sketch_line` / `box` / `circle` / `arrow` / `underline` | Deterministic Rough.js-style hand-drawn geometry on `#000000` (seeded wobble, optional double-stroke). |
+| `make_sketch_line` / `box` / `circle` / `underline` | Deterministic Rough.js-style hand-drawn geometry on `#000000` (seeded wobble, optional double-stroke). Avoid pointing arrows in derivations — use 3B1B `cue_mark(..., style="shade", hold=True)` shading (`make_sketch_arrow` is for chapter map links). |
 | `pen_draw(scene, mobj, ...)` / `pen_derive_steps(...)` | Stroke-by-stroke writing of equations, text, and worked examples at a calm unhurried pace (`emotion="board"`). |
 | `make_chapter_map(...)` / `zoom_from_chapter_map` / `zoom_back_to_chapter_map` | Big-picture connected chapter roadmap shown at start, zoomed into per chapter, and pulled back out at the end to unify every concept. |
 

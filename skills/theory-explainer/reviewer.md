@@ -31,7 +31,7 @@ Every `theory-explainer` film must pass an **independent quality review** before
 
 ### Dimension 4 — Mathematical, Physical, Curiosity & Voice Accuracy
 - **Check**: Compare every `MathTex` formula, index, sign, conjugate (`*`), matrix entry, unit, and diagram label against source material and spoken narration.
-- **Check**: Reject robotic or hyped lecturing: verify visuals stage a question/naive test before equations appear, derivations/examples write step-by-step with a clean pen nib (no hand image) at an unhurried pace, the film opens/closes with a connected `make_chapter_map`, and prose clears `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, and `AI_HYPE_PROSE` (plain everyday English on calm `en-US-BrianMultilingualNeural`).
+- **Check**: Reject robotic or hyped lecturing: verify visuals stage a question/naive test before equations appear, derivations/examples write step-by-step with a clean pen nib (no hand image, no pointing arrows — verify 3B1B `cue_mark(..., style="shade", hold=True)` shading on explained steps/symbols) at an unhurried pace, the film opens/closes with a connected `make_chapter_map`, and prose clears `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, and `AI_HYPE_PROSE` (plain everyday English on calm `en-US-BrianMultilingualNeural`).
 
 ### Dimension 5 — Sustained Topic-Locked Highlight Timing & Legibility
 - **Check**: Does `cue_mark` (`hold=True`) stay locked onto each explained symbol across consecutive frames until narration advances? Is every text/equation `>= 16pt`, completely still during reading holds, with `buff >= 0.25` padding and `EDGE CLIPPING RUNS: none`?

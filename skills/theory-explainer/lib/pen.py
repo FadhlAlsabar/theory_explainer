@@ -5,9 +5,10 @@ and Big-Picture Chapter Map Bookends for theory-explainer.
 Pure #000000 obsidian aesthetic, zero hand images, zero external browser deps:
 - Sleek minimalist pen nib riding the active ink stroke (`make_pen_nib`)
 - Deterministic Rough.js-style sketch geometry (seeded jitter + optional double-stroke)
-- Stroke-by-stroke equation/text writing at an unhurried pace (`pen_draw`, `pen_derive_steps`)
+- Stroke-by-stroke equation/text writing at an unhurried pace (`pen_draw`, `pen_derive_steps`);
+  keep derivations arrow-free and pair with 3B1B `cue_mark(..., style="shade", hold=True)` shading
 - Big-picture connected chapter map bookends (`make_chapter_map`, `zoom_from_chapter_map`,
-  `zoom_back_to_chapter_map`)
+  `zoom_back_to_chapter_map` — `make_sketch_arrow` is reserved for chapter map links)
 """
 
 from __future__ import annotations
@@ -465,6 +466,7 @@ def pen_derive_steps(
     """
     Write a multi-step blackboard derivation or worked example one calm line at
     a time with `pen_draw` and breathing pauses so viewers follow every step.
+    Avoid pointing arrows — highlight explained terms with 3B1B `cue_mark(..., style="shade", hold=True)`.
     """
     grp = VGroup()
     prev = None
