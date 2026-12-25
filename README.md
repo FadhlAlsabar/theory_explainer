@@ -16,7 +16,7 @@
   <img src="docs/preview.gif" alt="Theory Explainer animated showcase: 3Blue1Brown spotlight panels, pen-free PlaypenSans derivations, and quick start" width="880"/>
 </a>
 
-**[Watch the full narrated showcase video (`54s`, `720p30` with audio)](docs/theory_explainer_showcase.mp4)**
+**[Watch the full narrated showcase video (`51s`, `720p30` with audio)](docs/theory_explainer_showcase.mp4)**
 
 </div>
 
@@ -42,8 +42,9 @@ Most AI-generated explainer videos degrade into sparse PowerPoint slides with ro
 ## Preview
 
 <p align="center">
-  <img src="docs/hero_preview.png" alt="3Blue1Brown 3-panel dense wide canvas with curve tracer, flowing circuit, and rotating phasor" width="49%"/>
-  <img src="docs/install_preview.png" alt="Install once and prompt any topic in English or Arabic" width="49%"/>
+  <img src="docs/hero_preview.png" alt="3Blue1Brown 3-panel connected wide canvas with curve tracer, flowing circuit, and rotating phasor" width="32%"/>
+  <img src="docs/pipeline_preview.png" alt="6-role Studio Swarm architecture with flowing signal packets and 4 capability pills" width="32%"/>
+  <img src="docs/install_preview.png" alt="Quick Start: install once, prompt any topic, and customize style.json" width="32%"/>
 </p>
 
 ## Quick Start
