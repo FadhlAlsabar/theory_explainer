@@ -31,31 +31,35 @@ try:
 except ImportError:  # pragma: no cover
     MP3 = None
 
-DEFAULT_VOICE = "en-US-AndrewMultilingualNeural"
+DEFAULT_VOICE = "en-US-BrianMultilingualNeural"
 DEFAULT_RATE = "+0%"
 DEFAULT_PITCH = "+0Hz"
 DEFAULT_VOLUME = "+0%"
 
 EMOTION_PROSODY: dict[str, tuple[str, str, str]] = {
-    "warm": ("-2%", "+0Hz", "+0%"),
-    "intimate": ("-9%", "-2Hz", "-12%"),
-    "calm": ("-7%", "-2Hz", "-8%"),
-    "thoughtful": ("-6%", "-1Hz", "-4%"),
-    "inquisitive": ("-5%", "+4Hz", "+5%"),
-    "skeptical": ("-7%", "+1Hz", "-2%"),
-    "curious": ("-4%", "+3Hz", "+4%"),
-    "wonder": ("-8%", "+1Hz", "-5%"),
-    "revelation": ("-5%", "+2Hz", "+10%"),
-    "excited": ("+3%", "+4Hz", "+14%"),
-    "emphatic": ("-2%", "+3Hz", "+18%"),
-    "dramatic": ("-6%", "+2Hz", "+10%"),
-    "playful": ("+2%", "+3Hz", "+6%"),
+    "board": ("-7%", "+0Hz", "+0%"),
+    "warm": ("-4%", "+0Hz", "+0%"),
+    "intimate": ("-8%", "-1Hz", "-5%"),
+    "calm": ("-7%", "-1Hz", "-3%"),
+    "thoughtful": ("-7%", "-1Hz", "-2%"),
+    "inquisitive": ("-5%", "+2Hz", "+2%"),
+    "skeptical": ("-6%", "+1Hz", "-1%"),
+    "curious": ("-5%", "+2Hz", "+2%"),
+    "wonder": ("-7%", "+1Hz", "-2%"),
+    "revelation": ("-5%", "+1Hz", "+4%"),
+    "excited": ("-1%", "+2Hz", "+5%"),
+    "emphatic": ("-4%", "+1Hz", "+6%"),
+    "dramatic": ("-6%", "+1Hz", "+4%"),
+    "playful": ("-1%", "+2Hz", "+3%"),
 }
 
 VOICE_PRESETS: dict[str, str] = {
-    "en": "en-US-AndrewMultilingualNeural",
-    "en-human": "en-US-AndrewMultilingualNeural",
+    "en": "en-US-BrianMultilingualNeural",
+    "en-human": "en-US-BrianMultilingualNeural",
     "en-brian": "en-US-BrianMultilingualNeural",
+    "en-andrew": "en-US-AndrewMultilingualNeural",
+    "en-steffan": "en-US-SteffanNeural",
+    "en-gb": "en-GB-OliverNeural",
     "en-christopher": "en-US-ChristopherNeural",
     "en-female": "en-US-AriaNeural",
     "ar": "ar-JO-TaimNeural",

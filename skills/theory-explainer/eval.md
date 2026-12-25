@@ -13,7 +13,7 @@ python "<skill_dir>/scripts/inspect_film.py" path/to/video.mp4 --out qa/scene_na
 
 | Check | Pass Threshold | What Failure Means |
 | :--- | :--- | :--- |
-| **Static AST Audit (`review_scenes.py`)** | `0` errors (`0` warnings recommended) | Missing bilingual keys, `CUE_PARITY_MISMATCH`, `SLIDE_WIPE_RESET`, `TINY_FONT` (`< 16pt`), leaked glyphs, background scatter dots, unaligned flow, transient `hold=False`, uncleaned updaters, `MONOTONE_LECTURE`, or `FLAT_EMOTION_DELIVERY`. |
+| **Static AST Audit (`review_scenes.py`)** | `0` errors (`0` warnings recommended) | Missing bilingual keys, `CUE_PARITY_MISMATCH`, `SLIDE_WIPE_RESET`, `TINY_FONT` (`< 16pt`), leaked glyphs, background scatter dots, unaligned flow, transient `hold=False`, uncleaned updaters, `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, or `AI_HYPE_PROSE`. |
 | **Smart Stillness (`FREEZE` vs `CALM`)** | `0.00s` accidental freezes (`>= 3.5s`); `1.5–3.5s` `CALM` valid only on dense reading holds | Unmotivated dead screen (`FREEZE`); add path flow/waves/camera focus, or keep calm reading holds intentional when equations land. |
 | **Continuity Oracle (`mean_carry`)** | `mean_carry >= 0.50` across cut boundaries; minimize `SLIDE_SWAP` | Beats replace each other instead of growing from a surviving anchor (`carry_morph`, `carry_iris`, `carry_zoom_through`). |
 | **Cadence Contrast** | `uniform_cadence = False` (`cadence_ratio >= 2.5x` across `4+` beats) | Metronome equal-length beats; vary quick reveals with calm reading holds. |
@@ -31,5 +31,5 @@ Before returning `VERDICT: PASS`, the independent reviewer confirms all checks i
 - **Continuous Carries & Path-Locked Motion**: Zero slide-swap wipes inside scenes; `make_path_flow` / `make_path_wave` / `make_signal_packets` stay centered on geometry.
 - **Anti-Clip-Art & Legibility**: No stock clip-art/confetti; every word/formula `>= 16pt` and still during reading windows.
 - **Pure `#000000` Canvas & Earned Minimal Edge Accents**: Zero background scatter dots or colored fog behind text (`--bloom 0.05`).
-- **Curiosity-Driven Inquiry & Human Voice**: Visuals stage concrete questions/naive attempts before formulas land; varied `emotion` presets clear `MONOTONE_LECTURE` and `FLAT_EMOTION_DELIVERY` with zero robotic lecturing.
+- **Curiosity-Driven Inquiry, Pen-on-Blackboard & Plain Voice**: Visuals stage questions/naive attempts, derivations/examples write stroke-by-stroke with a sleek pen nib (no hand image) at a calm pace, a connected chapter map frames opening & finale, and narration clears `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, and `AI_HYPE_PROSE`.
 - **Sustained Topic-Locked Highlights & Math Accuracy**: `cue_mark` holds across full symbol discussion; signs, subscripts, and EN/AR parity are exact with `0` `[CRITICAL]` / `[MAJOR]` defects.

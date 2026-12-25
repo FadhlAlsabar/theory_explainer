@@ -44,6 +44,7 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
   "slug": "string",
   "target_minutes": 10,
   "entry_hook_mode": "problem_first | result_back_to_basics",
+  "chapter_map_bookends": true,
   "active_acts": ["act1", "act2", "act3"],
   "primary_draft_lang": "en",
   "final_langs": ["en", "ar_fusha"],
@@ -89,7 +90,7 @@ Phase 4 (Winners & Master)   @director picks winners -> Winners render 1080p60 E
 
 ### Phase 2 — Single-Codebase Build & Fast `480p15` Drafts
 Once `[contract-ready]` lands, `@act1`, `@act2`, and (if `<= 15m`) `@act3` work strictly inside their own directories (`act1/`, `act2/`, `act3/`):
-1. Write clean bilingual single-codebase scenes driven by `THEORY_LANG` (`en` / `ar_fusha`), prewarm Edge-TTS narration with `--prewarm` to catch zero-word timings early, and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`). Stage visual questions (`?` probes, dashed puzzles, failing naive tests before equations) and vary expressive `emotion` presets (`inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`) so `review_scenes.py` emits zero `MONOTONE_LECTURE` or `FLAT_EMOTION_DELIVERY` warnings.
+1. Write clean bilingual single-codebase scenes driven by `THEORY_LANG` (`en` / `ar_fusha`), prewarm Edge-TTS narration with `--prewarm` to catch zero-word timings early, and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`). Open `ch01` from and close the final chapter back onto a connected `make_chapter_map`, write derivations/examples stroke-by-stroke via `lib/pen.py` (minimalist pen nib, **zero hand image**, calm pace), use plain everyday English on `en-US-BrianMultilingualNeural`, stage visual questions (`?` probes, failing naive tests), and vary calm `emotion` presets (`board`, `inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`) so `review_scenes.py` emits zero `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, or `AI_HYPE_PROSE` warnings.
 2. Run headless static audit (`review_scenes.py`) before rendering.
 3. Render fast drafts **in primary draft language only** (`-ql --fps 15 --disable_caching`, ~`480p15`) so iteration takes seconds rather than minutes.
 4. Run `inspect_film.py` (`--fps 8` Continuity Oracle + contact sheets + `read_file` inspection) to self-verify before posting `@director @reviewer [draft-ready] <act_id> <manifest_path>`.

@@ -3,7 +3,7 @@ Automated AST & static engineering reviewer for theory-explainer projects.
 
 Audits `narration.py` and scene modules (`s[0-9][0-9]_*.py` or `--files`) for:
   - Missing bilingual SCRIPTS keys or raw LaTeX/ASCII syntax in TTS prose
-  - Curiosity questions (`?` / `؟`) and expressive emotion variety across beats
+  - Curiosity questions (`?` / `؟`), expressive emotion variety, and plain everyday English (`AI_HYPE_PROSE`)
   - Stray `make_arabic_text` calls when English (`en`) is enabled
   - Missing language keys or transient `hold=False` cues in `cue_mark`/`cue_focus`
   - Banned background scatter dots, stars, `make_ambient_field`, or `make_ambient_aura`
@@ -26,6 +26,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RAW_TTS_RE = re.compile(r"(\\frac|\\sum|\\int|\\sqrt|->|<=|>=|\b[A-Za-z]+_[A-Za-z0-9]+\b)")
+AI_HYPE_RE = re.compile(
+    r"\b(delve|tapestry|unleash|paramount|pivotal paradigm|intricate symphony|"
+    r"seamless orchestration|harness the power|unlock the secrets|game-changer|"
+    r"behold|embark on a journey|testament to|remarkably effortlessly)\b",
+    re.IGNORECASE,
+)
 RAW_TEXT_MATH_RE = re.compile(
     r"(\b[A-Za-z]+_[A-Za-z0-9]+\b|->|<=|>=|\^[0-9A-Za-z{(]|\\frac|\\sum|"
     r"\b[A-Za-z][0-9]?\s*=\s*[A-Za-z0-9\\(\[])"
@@ -134,6 +140,15 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
                                 f"SCRIPTS[{beat_key!r}]['{lang}'] contains raw math syntax ({m.group(0)!r}); write spoken words instead.",
                             )
                         )
+                    if lang == "en":
+                        hm = AI_HYPE_RE.search(text_val)
+                        if hm:
+                            findings.append(
+                                Finding(
+                                    "WARN", fname, v_line, "AI_HYPE_PROSE",
+                                    f"SCRIPTS[{beat_key!r}]['en'] uses stiff AI phrasing ({hm.group(0)!r}); use simple, everyday conversational English.",
+                                )
+                            )
         if has_question:
             question_beats += 1
 

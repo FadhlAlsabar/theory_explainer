@@ -28,7 +28,7 @@ Import from `lib` (add `<skill_dir>` to `sys.path`, then `from lib import ...`):
 | `configure_stage(scene, default_lang="en", mood=None, custom_sfx_dir=None, bottom_wave=False, project_dir=None)` | Sets pure `#000000` canvas, initializes high-passed/custom SFX, binds `en-human` / `ar-fusha`, pins shared `voiceovers/`, and stores `scene._stage_palette`. |
 | `get_palette(mood=None)` / `OBSIDIAN_MOODS` | Returns pure `#000000` background + cohesive accent tokens for `"classic"`, `"ember"`, `"cyber"`, or `"thermal"`. |
 | `make_path_flow(path_mobj, ...)` / `make_path_wave(path_mobj, ...)` / `make_signal_packets(path_mobj, ...)` | Physical carriers, standing/traveling normal waves, and packet pulses locked strictly onto the target path geometry (always `clear_updaters()` before removing). |
-| `speak(scene, scripts, key, emotion=None, post_wait=0.18)` | Plays `scripts[key][lang]` with expressive `EMOTION_PROSODY` (`inquisitive`, `skeptical`, `curious`, `thoughtful`, `wonder`, `revelation`, `warm`) & `WordBoundary` sync, waiting until beat end before releasing active focus. |
+| `speak(scene, scripts, key, emotion=None, post_wait=0.18)` | Plays `scripts[key][lang]` with calm `EMOTION_PROSODY` (`board`, `inquisitive`, `skeptical`, `curious`, `thoughtful`, `wonder`, `revelation`, `warm`; default EN voice `en-US-BrianMultilingualNeural`) & `WordBoundary` sync, waiting until beat end before releasing active focus. |
 | `cue_mark(scene, tracker, cues, mobj, style="shade", hold=True, ...)` / `cue_focus` / `release_focus` | Locks visual highlights onto explained symbols across full spoken duration (handing off cleanly; supports `until_words`, `until_frac`, `persist_across_beats`). |
 | `is_en()` / `bi_text(ar_str, en_str)` / `make_header(numeral, ar_title, en_title)` | Single-codebase bilingual text router (`Text` in EN, Pango RTL `MarkupText` in AR) so English renders never leak Arabic glyphs. |
 | `make_card(...)` / `make_glow_sprite(...)` / `make_axes(...)` / `make_bottom_wave(...)` | Restrained obsidian card (`0.055` fill), dithered Gaussian bloom PNG (`<= 0.28` opacity), thin axes (`~15%` tip headroom), and optional edge wave. |
@@ -46,13 +46,22 @@ with speak(self, SCRIPTS, "ohms_law") as tr:
 
 ## 4. Audit, Reference Analysis & Mastering CLIs
 
-- **Pre-Render AST Audit (`review_scenes.py`)**: Checks `SCRIPTS` completeness, raw LaTeX in TTS, `SLIDE_WIPE_RESET`, `TINY_FONT` (`<16pt`), `CUE_PARITY_MISMATCH`, banned scatter dots/glow washes, unaligned `make_flow_dots`, transient `hold=False`, `DecimalNumber` cleanup, raw math in `Text`, `MONOTONE_LECTURE` (0 curiosity questions), and `FLAT_EMOTION_DELIVERY` (single-emotion prose).
+- **Pre-Render AST Audit (`review_scenes.py`)**: Checks `SCRIPTS` completeness, raw LaTeX in TTS, `SLIDE_WIPE_RESET`, `TINY_FONT` (`<16pt`), `CUE_PARITY_MISMATCH`, banned scatter dots/glow washes, unaligned `make_flow_dots`, transient `hold=False`, `DecimalNumber` cleanup, raw math in `Text`, `MONOTONE_LECTURE` (0 curiosity questions), `FLAT_EMOTION_DELIVERY` (single-emotion prose), and `AI_HYPE_PROSE` (stiff/overblown English AI buzzwords).
 - **Reference Deconstructor (`analyze_ref.py`)**: `python "<skill_dir>/scripts/analyze_ref.py" ref.mp4 --out ana/` (supports YouTube URLs if `yt-dlp` is installed; extracts stillness %, cut cadence ratio, motion percentiles, top accent hexes, and `ref_sheet_00.png`).
 - **Build & Master Flags (`build_video.py` / `master_film.py`)**:
   - Defaults: `1080p60`, `--bloom 0.05`, synthesized felt-piano (`--music-db -20.5`), `-3.0 dBTP` headroom (`alimiter=limit=0.708`).
   - Opt-in upgrades: `--4k` (`3840x2160`), `--shutter` (subtle 2-frame weighted motion blur for whip cuts), `--music path/to/track.mp3` (custom royalty-free score).
 
-## 5. User Customization (`~/.config/theory-explainer/style.json`)
+## 5. Pen-on-Blackboard & Chapter Map Bookends (`lib/pen.py`)
+
+| Helper | Purpose |
+| :--- | :--- |
+| `make_pen_nib(...)` / `make_handwritten_note(...)` | Minimalist stylus tip anchored at `ORIGIN` (no hand image) + installed handwriting font note (`>= 18pt`). |
+| `make_sketch_line` / `box` / `circle` / `arrow` / `underline` | Deterministic Rough.js-style hand-drawn geometry on `#000000` (seeded wobble, optional double-stroke). |
+| `pen_draw(scene, mobj, ...)` / `pen_derive_steps(...)` | Stroke-by-stroke writing of equations, text, and worked examples at a calm unhurried pace (`emotion="board"`). |
+| `make_chapter_map(...)` / `zoom_from_chapter_map` / `zoom_back_to_chapter_map` | Big-picture connected chapter roadmap shown at start, zoomed into per chapter, and pulled back out at the end to unify every concept. |
+
+## 6. User Customization (`~/.config/theory-explainer/style.json`)
 
 ```json
 {
