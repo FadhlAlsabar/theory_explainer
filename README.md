@@ -8,6 +8,7 @@
 [![Derivations: PlaypenSans](https://img.shields.io/badge/derivations-pen--free%20handwritten-F59E0B?style=flat-square)](#pen-free-handwritten-derivations)
 [![Languages: EN + AR](https://img.shields.io/badge/languages-English%20%2B%20Arabic%20Fusha-34D399?style=flat-square)](#how-to-use)
 [![Output: 1080p60 / 4K60](https://img.shields.io/badge/output-1080p60%20%2F%204K60-A78BFA?style=flat-square)](#quick-start)
+[![Release: v2.0.0](https://img.shields.io/badge/release-v2.0.0-58C4DD?style=flat-square)](https://github.com/FadhlAlsabar/theory_explainer/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748B?style=flat-square)](LICENSE)
 
 <br/>
@@ -125,6 +126,10 @@ theory_explainer/
     └── scripts/                         # check_env, analyze_ref, build_hand_vectors,
                                          # review_scenes, build_video, inspect_film, master_film
 ```
+
+## Releases & Changelog
+
+Every previous version (`v1.0.0` – `v2.0.0`) is preserved in [GitHub Releases](https://github.com/FadhlAlsabar/theory_explainer/releases). See [`CHANGELOG.md`](CHANGELOG.md) for detailed release notes across all milestones.
 
 ## License
 
