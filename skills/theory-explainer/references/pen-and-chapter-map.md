@@ -25,26 +25,28 @@ box = make_sketch_box(steps[-1], color=MINT, seed=9)
 pen_draw(self, box, run_time=0.9, show_pen=True, pen_color=MINT)
 ```
 
-## 2. Big-Picture Chapter Map Bookends (`make_chapter_map`)
+## 2. Payoff-First Opening Hook & Finale Connected Synthesis Map
 
-Show the viewer the **entire connected picture at once** before diving in—and pull back out at the end so every chapter locks together cleanly:
+**Never dump all chapters together at the start of the video.** If a viewer does not immediately know what they will gain, they leave.
 
-1. **Opening (`ch01`)**: Draw `cmap = make_chapter_map([(num, title), ...])` so all chapters and connecting arrows are visible at once -> call `zoom_from_chapter_map(self, cmap, 0, first_scene_group)` to glide straight into Chapter 1.
-2. **Closing (final chapter)**: Call `zoom_back_to_chapter_map(self, closing_group, cmap, seal_color=MINT)` to pull out to the full map and trace every glowing link connecting all chapters into one unified mental model.
+1. **Opening (`ch01`) — Smooth Payoff Hook (No Chapter Dump)**: Start straight into the *meaning* and *real-world value*—show a concrete example or everyday problem, and clearly promise the intuition the viewer will walk away with (e.g., for Entropy: *where it actually runs in real life, what it really means, and how you will intuitively feel it by the end*).
+2. **Body — Seamless Branch-to-Branch Flow**: Move smoothly across chapters using continuous visual carries and curiosity questions (`Question -> Naive Attempt -> Friction -> Intuition -> Formula`).
+3. **Finale (`ch_last`) — Merge Every Branch & Recap Simply (`make_chapter_map`)**: *Only at the end*, zoom back out to display all connected chapters/branches merged together on `#000000` via `zoom_back_to_chapter_map`. Walk back briefly through how each branch led to the final idea, and re-explain the whole concept in one simple, crystal-clear takeaway sealing its real-world value.
 
 ```python
+# ch01: open smoothly with a real-world payoff hook — NOT a full chapter map!
+# ... smooth chapter-to-chapter carries & arrow-free pen derivations ...
+
+# Finale only: pull back out and merge every connected branch together
 chapters = [
-    ("01", "The Problem"),
-    ("02", "Simple Try"),
-    ("03", "Derive It"),
-    ("04", "Real Example"),
+    ("01", "Real Problem"),
+    ("02", "Naive Try"),
+    ("03", "Key Idea"),
+    ("04", "Real Payoff"),
 ]
-cmap = make_chapter_map(chapters, title="Big Picture Map", active_idx=0, accent=CYAN)
-self.play(FadeIn(cmap["title"], run_time=0.5))
-pen_draw(self, cmap["group"], run_time=1.6, show_pen=True, pen_color=CYAN)
-zoom_from_chapter_map(self, cmap, chapter_idx=0, next_group=ch1_rig)
-# ... all chapters ...
+cmap = make_chapter_map(chapters, title="How It All Connects", accent=CYAN, done_color=MINT)
 zoom_back_to_chapter_map(self, final_rig, cmap, seal_color=MINT)
+# Then calmly recap the whole concept in plain words so the meaning clicks.
 ```
 
 ## 3. Simple Everyday English & Calm Natural Voice
@@ -52,3 +54,7 @@ zoom_back_to_chapter_map(self, final_rig, cmap, seal_color=MINT)
 - **Default English Narrator**: `en-US-BrianMultilingualNeural` (`Approachable, Casual, Sincere`) replaces theatrical hype. (`"en-andrew"` remains available if explicitly requested.)
 - **Plain Words Only**: Speak like a calm engineer explaining to a smart friend—short sentences, simple everyday words, zero textbook stiffness, zero AI clichés (*"delve"*, *"tapestry"*, *"intricate symphony"*, *"unleash"*, *"paramount"*, *"behold"*).
 - **Calibrated Prosody**: `EMOTION_PROSODY` caps volume/pitch swings gently (`"board"` = `-7%`, `+0Hz`, `+0%`), and `review_scenes.py` flags overblown phrasing via **`AI_HYPE_PROSE`**.
+
+## 4. Autonomous `< 10%` 3D / Blender Option
+
+Use sparing **`< 10%` 3D motion** (`ThreeDScene` or headless Blender when installed) as your **own creative choice**—do **not** wait for the user to ask for 3D. Pick one short hero beat (typically `5%–8%`, or `0%` when pure 2D is clearer) strictly where 3D depth unlocks spatial intuition, keeping `>= 90%` razor-sharp 2D vector canvas.

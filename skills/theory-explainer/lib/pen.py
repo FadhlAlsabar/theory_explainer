@@ -7,8 +7,8 @@ Pure #000000 obsidian aesthetic, zero hand images, zero external browser deps:
 - Deterministic Rough.js-style sketch geometry (seeded jitter + optional double-stroke)
 - Stroke-by-stroke equation/text writing at an unhurried pace (`pen_draw`, `pen_derive_steps`);
   keep derivations arrow-free and pair with 3B1B `cue_mark(..., style="shade", hold=True)` shading
-- Big-picture connected chapter map bookends (`make_chapter_map`, `zoom_from_chapter_map`,
-  `zoom_back_to_chapter_map` — `make_sketch_arrow` is reserved for chapter map links)
+- Finale connected synthesis map (`make_chapter_map`, `zoom_back_to_chapter_map`;
+  open smoothly with a real-world payoff hook — never dump all chapters upfront)
 """
 
 from __future__ import annotations
@@ -509,9 +509,9 @@ def make_chapter_map(
     width: float = 11.2,
 ) -> dict:
     """
-    Build a hand-sketched, connected roadmap showing every chapter in one glance
+    Build a hand-sketched, connected synthesis map merging every chapter/branch
     inside the 16:9 safe frame (`|x|<=6.0, |y|<=2.8`).
-    Open the film here and zoom back out at the finale to lock every concept together.
+    Use at the finale to unite all branches and recap the core idea simply (not as an upfront dump).
     """
     items = [_normalize_chapter_item(ch, i) for i, ch in enumerate(chapters)]
     n = max(1, len(items))
@@ -653,8 +653,8 @@ def zoom_back_to_chapter_map(
     trace_links: bool = True,
 ) -> None:
     """
-    Pull back from the final chapter to the full Chapter Map and light up every
-    connection in `seal_color` so all chapters lock together into one mental model.
+    Finale synthesis reveal: pull back out to merge all connected chapters/branches
+    in `seal_color` so the viewer sees how everything led to the final takeaway and recap.
     """
     cmap["complete_all"](seal_color)
     full_w = float(config.frame_width)

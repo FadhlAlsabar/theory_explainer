@@ -32,7 +32,7 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
 - **Pure 2D Default Across All Acts**: `>= 90%` of every film uses vector ManimCE on `#000000` with continuous `lib/motion.py` carries, path-locked physics, and `cue_mark` highlights.
 - **Controlled `< 10%` 3D Hero Budget**:
   - No act spawns ad-hoc 3D scenes on its own.
-  - `@writer` (with `@director` approval) reserves at most one explicit `"hero_3d_slot"` in `studio_contract.json` (total 3D runtime strictly `< 10%` of total duration, typically `5%–8%`, optional `0%` if purely symbolic).
+  - `@writer` and `@director` **proactively decide** (without waiting for the user to ask for 3D) whether one explicit `"hero_3d_slot"` in `studio_contract.json` adds genuine spatial clarity (total 3D runtime strictly `< 10%`, typically `5%–8%`, optional `0%` when pure 2D is clearer).
   - Only the assigned act builds that single 3D hero beat (Blender Cycles / Manim 3D camera); all other chapters remain pure 2D.
   - `@reviewer` enforces `< 10%` 3D on **every individual act** AND on the **final merged cut**.
 
@@ -44,7 +44,8 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
   "slug": "string",
   "target_minutes": 10,
   "entry_hook_mode": "problem_first | result_back_to_basics",
-  "chapter_map_bookends": true,
+  "opening_payoff_hook": "Real-world value & clear takeaway promised smoothly at start (NO upfront chapter dump)",
+  "finale_synthesis_map": true,
   "active_acts": ["act1", "act2", "act3"],
   "primary_draft_lang": "en",
   "final_langs": ["en", "ar_fusha"],
@@ -90,7 +91,7 @@ Phase 4 (Winners & Master)   @director picks winners -> Winners render 1080p60 E
 
 ### Phase 2 — Single-Codebase Build & Fast `480p15` Drafts
 Once `[contract-ready]` lands, `@act1`, `@act2`, and (if `<= 15m`) `@act3` work strictly inside their own directories (`act1/`, `act2/`, `act3/`):
-1. Write clean bilingual single-codebase scenes driven by `THEORY_LANG` (`en` / `ar_fusha`), prewarm Edge-TTS narration with `--prewarm` to catch zero-word timings early, and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`). Open `ch01` from and close the final chapter back onto a connected `make_chapter_map`, write derivations/examples stroke-by-stroke via `lib/pen.py` (minimalist pen nib, **zero hand image, no pointing arrows — use 3B1B `cue_mark(..., style="shade", hold=True)` shading**, calm pace), use plain everyday English on `en-US-BrianMultilingualNeural`, stage visual questions (`?` probes, failing naive tests), and vary calm `emotion` presets (`board`, `inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`) so `review_scenes.py` emits zero `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, or `AI_HYPE_PROSE` warnings.
+1. Write clean bilingual single-codebase scenes driven by `THEORY_LANG` (`en` / `ar_fusha`), prewarm Edge-TTS narration with `--prewarm` to catch zero-word timings early, and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`). Open `ch01` smoothly with a **real-world payoff hook** (what the viewer will gain — never dump all chapters upfront) and close the final chapter by zooming out to merge every connected branch via `make_chapter_map` + `zoom_back_to_chapter_map` with a simple recap, write derivations/examples stroke-by-stroke via `lib/pen.py` (minimalist pen nib, **zero hand image, no pointing arrows — use 3B1B `cue_mark(..., style="shade", hold=True)` shading**, calm pace), use plain everyday English on `en-US-BrianMultilingualNeural`, stage visual questions (`?` probes, failing naive tests), and vary calm `emotion` presets (`board`, `inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`) so `review_scenes.py` emits zero `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, or `AI_HYPE_PROSE` warnings.
 2. Run headless static audit (`review_scenes.py`) before rendering.
 3. Render fast drafts **in primary draft language only** (`-ql --fps 15 --disable_caching`, ~`480p15`) so iteration takes seconds rather than minutes.
 4. Run `inspect_film.py` (`--fps 8` Continuity Oracle + contact sheets + `read_file` inspection) to self-verify before posting `@director @reviewer [draft-ready] <act_id> <manifest_path>`.

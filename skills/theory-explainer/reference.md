@@ -59,7 +59,7 @@ with speak(self, SCRIPTS, "ohms_law") as tr:
 | `make_pen_nib(...)` / `make_handwritten_note(...)` | Minimalist stylus tip anchored at `ORIGIN` (no hand image) + installed handwriting font note (`>= 18pt`). |
 | `make_sketch_line` / `box` / `circle` / `underline` | Deterministic Rough.js-style hand-drawn geometry on `#000000` (seeded wobble, optional double-stroke). Avoid pointing arrows in derivations — use 3B1B `cue_mark(..., style="shade", hold=True)` shading (`make_sketch_arrow` is for chapter map links). |
 | `pen_draw(scene, mobj, ...)` / `pen_derive_steps(...)` | Stroke-by-stroke writing of equations, text, and worked examples at a calm unhurried pace (`emotion="board"`). |
-| `make_chapter_map(...)` / `zoom_from_chapter_map` / `zoom_back_to_chapter_map` | Big-picture connected chapter roadmap shown at start, zoomed into per chapter, and pulled back out at the end to unify every concept. |
+| `make_chapter_map(...)` / `zoom_back_to_chapter_map` | **Finale connected synthesis map**: open smoothly with a real-world payoff hook (never dump all chapters upfront), then zoom out at the end to merge every branch and recap the core concept simply. |
 
 ## 6. User Customization (`~/.config/theory-explainer/style.json`)
 
