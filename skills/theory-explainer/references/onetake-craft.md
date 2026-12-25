@@ -25,7 +25,13 @@ Never recite theorems or definitions like a textbook or machine. Build every fil
   3. **Click (`wonder` / `revelation`)**: Morph the failing geometry continuously (`carry_morph` / `carry_iris`) into the core intuition, letting `MathTex` emerge *after* the visual insight clicks.
 - **Human Non-Robotic Voice Delivery (EN & Arabic Fusha)**: Vary `emotion` presets across beats (`inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`, `warm`) instead of flat lecturing. Use natural wondering bridges—English (*"Wait—why did that fail?"*, *"What happens if we push this to the limit?"*) and Arabic Fusha (*"ولكن، لحظة... لماذا فشل هذا الحل؟"*, *"ماذا لو جرّبنا...؟"*, *"وهنا يبدأ السؤال الأعمق..."*).
 
-## 3. Continuous Carry Transitions (`lib/motion.py`)
+## 3. Dense Wide-Canvas & Dim-and-Spotlight (`lib/motion.py`)
+
+Never leave a wide `16:9` screen empty with only 1–2 oversized elements. Pack **5–10 compact steps or 2–4 linked diagrams** onto **one persistent canvas**, then steer attention smoothly:
+- **`spotlight_focus(scene, active, peers, dim_opacity=0.22)`**: Smoothly dims non-active diagrams/steps (`~0.22`) while keeping `active` sharp (`1.0`). When explaining the next zone, swap `active` — zero slide wipes, full spatial memory!
+- **`tuck_and_reveal(scene, existing, incoming, tuck_shift=UP*1.4, tuck_scale=0.82, tuck_opacity=0.32)`**: Lifts, shrinks, and dims completed blocks upward/aside while sliding the next step cleanly underneath so everything builds continuously on one board.
+
+## 4. Continuous Carry Transitions (`lib/motion.py`)
 
 Never solve a beat change inside a scene with `FadeOut(*self.mobjects)` -> `FadeIn(next)`. Carry something live from the outgoing beat into the incoming one:
 

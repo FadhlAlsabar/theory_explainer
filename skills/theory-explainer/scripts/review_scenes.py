@@ -221,6 +221,23 @@ def audit_scene(scene_path: Path, langs: list[str]) -> list[Finding]:
         elif name == "clear_updaters":
             uses_clear_updaters = True
 
+        if name == "make_pen_nib":
+            findings.append(
+                Finding(
+                    "WARN", fname, node.lineno, "VISIBLE_PEN_NIB",
+                    "Avoid visible pen nib icons in derivations; use pen-free stroke-by-stroke user handwriting (`lib/handwriting.py`, `show_pen=False`).",
+                )
+            )
+        if name in {"pen_draw", "pen_derive_steps", "write_hand", "write_hand_synced"}:
+            sp_node = _kw_map(node).get("show_pen")
+            if isinstance(sp_node, ast.Constant) and sp_node.value is True:
+                findings.append(
+                    Finding(
+                        "WARN", fname, node.lineno, "VISIBLE_PEN_NIB",
+                        f"{name}(show_pen=True) draws a distracting pen icon; keep default show_pen=False for natural pen-free blackboard writing.",
+                    )
+                )
+
         if name == "make_arabic_text" and "en" in langs:
             findings.append(
                 Finding(

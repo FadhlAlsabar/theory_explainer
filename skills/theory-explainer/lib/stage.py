@@ -449,6 +449,50 @@ def _asset_cache_dir(subdir: str) -> Path:
     return out
 
 
+_MANIM_CONCAT_PATCHED = False
+
+
+def _patch_manim_concat_apostrophe() -> None:
+    """Idempotently escape unescaped single quotes in ManimCE concat manifest paths (e.g. Windows user dirs)."""
+    global _MANIM_CONCAT_PATCHED
+    if _MANIM_CONCAT_PATCHED:
+        return
+    try:
+        import manim.scene.scene_file_writer as _sfw
+
+        raw_attr = _sfw.SceneFileWriter.__dict__.get("_concat_manifest_bytes")
+        orig_fn = raw_attr.__func__ if isinstance(raw_attr, staticmethod) else _sfw.SceneFileWriter._concat_manifest_bytes
+        if getattr(orig_fn, "_theory_explainer_patched", False):
+            _MANIM_CONCAT_PATCHED = True
+            return
+
+        def _escape_concat_line(line: str) -> str:
+            if not line.startswith("file '") or not line.rstrip("\r\n").endswith("'"):
+                return line
+            eol = line[len(line.rstrip("\r\n")):]
+            body = line.rstrip("\r\n")[6:-1]
+            # Temporarily protect already-escaped '\'' sequences, escape bare ', then restore.
+            sentinel = "\x00ESC_QUOTE\x00"
+            body = body.replace("'\\''", sentinel)
+            body = body.replace("'", "'\\''")
+            body = body.replace(sentinel, "'\\''")
+            return f"file '{body}'{eol}"
+
+        def _safe_concat_manifest(input_files):
+            data = orig_fn(input_files)
+            if isinstance(data, bytes):
+                txt = data.decode("utf-8", errors="replace")
+                fixed = "".join(_escape_concat_line(ln) for ln in txt.splitlines(keepends=True))
+                return fixed.encode("utf-8")
+            return data
+
+        _safe_concat_manifest._theory_explainer_patched = True  # type: ignore[attr-defined]
+        _sfw.SceneFileWriter._concat_manifest_bytes = staticmethod(_safe_concat_manifest)
+        _MANIM_CONCAT_PATCHED = True
+    except Exception:
+        pass
+
+
 def configure_stage(
     scene,
     default_lang: str = "en",
@@ -461,6 +505,7 @@ def configure_stage(
 ) -> str:
     """Apply pure #000000 canvas (zero background dots; optional edge wave if opted in), init SFX, and bind voice."""
     global _SFX_CACHE
+    _patch_manim_concat_apostrophe()
     style = load_style_config()
     canvas = bg_color or style.get("bg_color", BG_BLACK)
     config.background_color = canvas

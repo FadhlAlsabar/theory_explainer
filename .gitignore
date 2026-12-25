@@ -20,3 +20,8 @@ assets/cache/
 *.log
 .DS_Store
 Thumbs.db
+
+# Keep GitHub README showcase assets
+!docs/*.mp4
+!docs/*.gif
+!docs/*.png

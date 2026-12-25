@@ -1008,3 +1008,121 @@ def camera_snap_to(
         run_time=run_time,
         rate_func=snap_expo_out,
     )
+
+
+# ---------------------------------------------------------------------------
+# Dense Wide-Canvas Choreography (Dim-and-Spotlight & Tuck-and-Reveal)
+# ---------------------------------------------------------------------------
+def _as_mob_list(item) -> list:
+    if item is None:
+        return []
+    if isinstance(item, (list, tuple, set)):
+        return [m for m in item if m is not None]
+    return [item]
+
+
+def _opacity_anims_for_mob(mob, factor: float) -> list:
+    """Scale each leaf VMobject's own base fill/stroke opacity by `factor` (never fills hollow shapes!)."""
+    f = max(0.0, min(1.0, float(factor)))
+    anims = []
+    leaves = [m for m in mob.get_family() if not getattr(m, "submobjects", None)]
+    for leaf in leaves:
+        if not hasattr(leaf, "_te_base_fill_op"):
+            try:
+                leaf._te_base_fill_op = float(leaf.get_fill_opacity())
+            except Exception:
+                leaf._te_base_fill_op = 0.0
+        if not hasattr(leaf, "_te_base_stroke_op"):
+            try:
+                leaf._te_base_stroke_op = float(leaf.get_stroke_opacity())
+            except Exception:
+                leaf._te_base_stroke_op = 0.0
+        bf = float(leaf._te_base_fill_op)
+        bs = float(leaf._te_base_stroke_op)
+        if hasattr(leaf, "set_fill") and hasattr(leaf, "set_stroke"):
+            anims.append(leaf.animate.set_fill(opacity=bf * f).set_stroke(opacity=bs * f))
+        elif hasattr(leaf, "set_opacity"):
+            anims.append(leaf.animate.set_opacity(f))
+    return anims
+
+
+def spotlight_focus(
+    scene,
+    active,
+    peers,
+    dim_opacity: float = 0.22,
+    active_opacity: float = 1.0,
+    scale_focus: float = 1.0,
+    run_time: float = 0.65,
+    rate_func: Callable[[float], float] = whip_expo_in_out,
+) -> None:
+    """
+    Keep multiple diagrams/steps persistently on the wide 16:9 canvas:
+    smoothly dim `peers` to `dim_opacity` while highlighting `active` at `active_opacity`
+    (preserving each shape's original fill_opacity & stroke_opacity — hollow shapes stay hollow!).
+    Zero slide wipes!
+    """
+    act_list = _as_mob_list(active)
+    peer_list = _as_mob_list(peers)
+    anims = []
+    for m in peer_list:
+        anims.extend(_opacity_anims_for_mob(m, dim_opacity))
+    for m in act_list:
+        anims.extend(_opacity_anims_for_mob(m, active_opacity))
+        if abs(float(scale_focus) - 1.0) > 1e-3:
+            anims.append(m.animate.scale(float(scale_focus)))
+    if anims:
+        scene.play(*anims, run_time=float(run_time), rate_func=rate_func)
+
+
+def _build_tuck_anim(mob, tuck_shift, tuck_scale: float, tuck_opacity: float | None):
+    """Build a single conflict-free MoveToTarget animation shifting/scaling/dimming `mob`."""
+    from manim import MoveToTarget
+
+    mob.generate_target()
+    tgt = mob.target
+    tgt.shift(tuck_shift)
+    if abs(float(tuck_scale) - 1.0) > 1e-3:
+        tgt.scale(float(tuck_scale))
+    if tuck_opacity is not None:
+        f = max(0.0, min(1.0, float(tuck_opacity)))
+        src_leaves = [m for m in mob.get_family() if not getattr(m, "submobjects", None)]
+        tgt_leaves = [m for m in tgt.get_family() if not getattr(m, "submobjects", None)]
+        for s_leaf, t_leaf in zip(src_leaves, tgt_leaves):
+            if not hasattr(s_leaf, "_te_base_fill_op"):
+                try:
+                    s_leaf._te_base_fill_op = float(s_leaf.get_fill_opacity())
+                except Exception:
+                    s_leaf._te_base_fill_op = 0.0
+            if not hasattr(s_leaf, "_te_base_stroke_op"):
+                try:
+                    s_leaf._te_base_stroke_op = float(s_leaf.get_stroke_opacity())
+                except Exception:
+                    s_leaf._te_base_stroke_op = 0.0
+            if hasattr(t_leaf, "set_fill") and hasattr(t_leaf, "set_stroke"):
+                t_leaf.set_fill(opacity=float(s_leaf._te_base_fill_op) * f)
+                t_leaf.set_stroke(opacity=float(s_leaf._te_base_stroke_op) * f)
+    return MoveToTarget(mob)
+
+
+def tuck_and_reveal(
+    scene,
+    existing,
+    incoming,
+    tuck_shift=UP * 1.4,
+    tuck_scale: float = 0.82,
+    tuck_opacity: float = 0.32,
+    run_time: float = 0.75,
+    rate_func: Callable[[float], float] = whip_expo_in_out,
+) -> None:
+    """
+    Lift/shrink/dim `existing` block(s) upward (or aside) while revealing `incoming`
+    cleanly into the freed space so 5-10 steps & multiple diagrams share one board.
+    """
+    ex_list = _as_mob_list(existing)
+    in_list = _as_mob_list(incoming)
+    anims = [_build_tuck_anim(m, tuck_shift, tuck_scale, tuck_opacity) for m in ex_list]
+    for m in in_list:
+        anims.append(FadeIn(m, shift=UP * 0.25))
+    if anims:
+        scene.play(*anims, run_time=float(run_time), rate_func=rate_func)

@@ -362,14 +362,15 @@ def pen_draw(
     scene,
     mobj: Mobject,
     run_time: float = 1.5,
-    show_pen: bool = True,
+    show_pen: bool = False,
     pen_color: str | None = None,
     rate_func: Callable[[float], float] | None = None,
     fade_pen: bool = True,
 ) -> None:
     """
     Reveal any stroke sketch, Text, or MathTex stroke-by-stroke across its leaf
-    paths with a sleek pen nib riding the active ink tip (NO hand image).
+    paths. Pen nib is OFF by default (`show_pen=False`) for clean pen-free
+    handwriting on #000000 obsidian; opt in with `show_pen=True` only when needed.
     Filled glyphs (Text/MathTex) write their outline first, then settle fill cleanly.
     """
     leaves = _collect_draw_leaves(mobj)
@@ -458,7 +459,7 @@ def pen_derive_steps(
     line_buff: float = 0.48,
     step_run_time: float = 1.8,
     pause_between: float = 0.70,
-    show_pen: bool = True,
+    show_pen: bool = False,
     align_edge=LEFT,
     left_x: float = -4.6,
     pen_color: str = _PEN_CYAN,

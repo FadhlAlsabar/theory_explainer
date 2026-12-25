@@ -1,78 +1,130 @@
+<div align="center">
+
 # Theory Explainer
 
-Turn any math, physics, computer science, or engineering theory into a crisp continuous-take `1080p60` (or optional `4K60`) narrated explainer video in **English**, **Arabic (Fusha)**, or **both from one codebase** using Claude, Gemini, or your favorite coding agent.
+**Turn any math, physics, CS, or engineering concept into a cinema-grade `1080p60` (or `4K60`) 3Blue1Brown-style explainer video — in English, Arabic (Fusha), or both.**
 
-## Problem
+[![Style: 3Blue1Brown](https://img.shields.io/badge/style-3Blue1Brown%20on%20%23000000-58C4DD?style=flat-square)](#core-features)
+[![Derivations: PlaypenSans](https://img.shields.io/badge/derivations-pen--free%20handwritten-F59E0B?style=flat-square)](#pen-free-handwritten-derivations)
+[![Languages: EN + AR](https://img.shields.io/badge/languages-English%20%2B%20Arabic%20Fusha-34D399?style=flat-square)](#how-to-use)
+[![Output: 1080p60 / 4K60](https://img.shields.io/badge/output-1080p60%20%2F%204K60-A78BFA?style=flat-square)](#quick-start)
+[![License: MIT](https://img.shields.io/badge/license-MIT-64748B?style=flat-square)](LICENSE)
 
-AI explainers often fall apart into disconnected slide decks with robotic voices, off-path animations, broken equations, and distracting visual noise. Deep technical intuition demands continuous visual carries where every beat grows out of the last, living physical motion locked onto true geometry, pure `#000000` obsidian restraint, and sustained highlights locked to every spoken term.
+<br/>
 
-## What theory explainer can do
+<a href="docs/theory_explainer_showcase.mp4">
+  <img src="docs/preview.gif" alt="Theory Explainer animated showcase: 3Blue1Brown spotlight panels, pen-free PlaypenSans derivations, and quick start" width="880"/>
+</a>
 
-`/theory-explainer` renders crisp 16:9 `1080p60` (or `--4k`) videos from a single bilingual codebase across 3 modes:
+**[Watch the full narrated showcase video (`54s`, `720p30` with audio)](docs/theory_explainer_showcase.mp4)**
 
-1. **6-Role 2D-First Studio Swarm (default):** Spawns **`@director`**, **`@writer`**, **`@reviewer`**, and **`@sound`** plus competing full-film acts (**`@act1`–`@act3`** for `<= 15m`; **`@act1`–`@act2`** for `> 15m`), with flagship models pinned on `@director`/`@reviewer`/`@act*` and lighter models on `@writer`/`@sound`/`@monitor` (plus a Director-allocated `< 10%` 3D hero slot; `single-agent` mode available on request).
-2. **Continuous Cinema 2D (`>= 90%`) & GSAP-Inspired 3B1B Motion:** Pure `#000000` obsidian canvas (4 opt-in moods: `classic`, `ember`, `cyber`, `thermal`), continuous carry transitions (`carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`), GSAP-compatible curves (`expo.in` slow-creep exponential curve takeoffs, `slow_mo` inflection hovers, `cubic_bezier`, `spring_rate`), reactive curve tracers (`make_curve_tracer`), directional staggers, `flip_layout`, and live interactive parameter sliders.
-3. **Path-Locked Living Physics & Autonomous `< 10%` 3D/Blender:** Charge/current carriers (`make_path_flow`), traveling/standing AC waves (`make_path_wave`), and 90°-bending information packets (`make_signal_packets`) locked onto true geometry—plus optional `< 10%` `ThreeDScene` / Blender hero shots chosen automatically whenever spatial depth clarifies intuition (no user prompt needed).
+</div>
 
-Every video includes automatically:
+---
 
-- **Curiosity-Driven Socratic Storytelling & Human Prosody:** Opens from real engineering problems or surprising results back to first principles, staging visual questions and broken naive tests before equations emerge, voiced with varied human emotion presets (`inquisitive`, `curious`, `skeptical`, `wonder`, `revelation`)—zero robotic lecturing.
-- **Sustained topic-locked visual pointers (`cue_mark` / `cue_focus`):** Highlights, underlines, circles, arrows, and braces driven by `WordBoundary` timestamps that hold onto each explained symbol until narration moves on.
-- **Pen-on-Blackboard Derivations, Payoff Hook & Finale Synthesis Map (`lib/pen.py`):** Opens smoothly with the real-world meaning and takeaway (no upfront all-chapters dump), writes derivations/examples stroke-by-stroke on `#000000` with a minimal pen nib (**no hand image, no pointing arrows — 3B1B `cue_mark` shading**), and zooms out **at the finale** to merge every connected branch with a simple recap.
-- **Single-codebase bilingual narration (`THEORY_LANG`, `bi_text`, `make_header`):** Calm, everyday English (`en-US-BrianMultilingualNeural`, guarded against AI-hype clichés via `AI_HYPE_PROSE`) and diacritized Arabic Fusha blending English technical terms (`ar-JO-TaimNeural`), generated free with Edge-TTS and calibrated prosody (`board`, `inquisitive`, `curious`, `thoughtful`, `wonder`).
-- **Continuity Oracle, Cadence Check & Independent Reviewer (`review_scenes.py` + `inspect_film.py` + `reviewer.md`):** Measures per-boundary carry scores (`>= 0.50`), beat cadence contrast (`>= 2.5–3x`), smart stillness (`1.5–3.5s` calm reading holds vs `>= 3.5s` accidental freezes), `>= 16pt` legibility, Beat-1 audio, and 8-dimension defect checks via single-image contact sheets.
-- **Reference Deconstructor (`analyze_ref.py`) & Hybrid Mastering (`master_film.py`):** Deconstructs any reference clip (or YouTube URL via optional `yt-dlp`) for pacing, stillness, and accent palette; masters with `--bloom 0.05`, optional `--shutter` motion blur, optional `--4k`, `--music <track>` or built-in sidechain-ducked felt piano, shared-room `>= 260 Hz` high-passed SFX with micro-varispeed, and `-3.0 dBTP` peak headroom.
+## Why Theory Explainer?
 
-## How to install theory explainer
+Most AI-generated explainer videos degrade into sparse PowerPoint slides with robotic voices, drifting arrows, and disconnected cuts. **Theory Explainer** keeps the entire film on one **pure `#000000` obsidian canvas** with **dense wide-canvas storytelling** — multiple living diagrams and **5–10 steps** share a single continuous frame, shifting focus smoothly with **dim-and-spotlight (`spotlight_focus`)** and **lift-and-tuck (`tuck_and_reveal`)** instead of wiping between slides.
 
-Paste this into Antigravity, Claude Code, or your coding agent:
+## Core Features
+
+| Capability | How It Works |
+| :--- | :--- |
+| **3Blue1Brown Core Identity** | Conceptual intuition, curves, phasors, circuits, fields, and live sliders stay strictly 3B1B-style on `#000000` (`MathTex`, `--bloom 0.05`, zero scatter dots or glare). |
+| **Dense Wide-Canvas & Spotlight** | No sparse 1-diagram slides. `spotlight_focus(active, peers, dim_opacity=0.22)` dims sibling panels while preserving hollow shapes, and `tuck_and_reveal` lifts finished blocks up/aside so **5–10 steps** stay readable together. |
+| **Pen-Free Handwritten Derivations** | Used **specifically for derivations & worked numerical examples**: neat vectorized **`PlaypenSans.ttf`** strokes (`show_pen=False`, proper handwritten `1`, upright serif `I`, dotted `i`/`j`) inside a 2-column `ScrollingBlackboard`, aligned on `=` and synced token-by-token to voice. |
+| **Continuous Carries & GSAP Motion** | `carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`, plus `expo.in` curve tracers, `slow_mo`, `spring_rate`, staggers, and interactive `ValueTracker` sliders. |
+| **Path-Locked Living Physics** | `make_path_flow`, `make_path_wave`, and `make_signal_packets` travel strictly along exact wire/curve geometry. |
+| **Single-Codebase Bilingual (EN + AR)** | One `narration.py` + `bi_text` + `make_header` source renders calm everyday English (`en-US-BrianMultilingualNeural`) and diacritized Arabic Fusha (`ar-JO-TaimNeural`) via free Edge-TTS + `WordBoundary` cues. |
+| **6-Role Studio Swarm (Default)** | `@director`, `@writer`, `@reviewer`, `@sound` + competing 2D-first acts (`@act1`–`@act3` `<=15m`, `@act1`–`@act2` `>15m`), with 2-round visual QA roast before winning scenes render at `1080p60`. (`single-agent` mode on request.) |
+| **Token-Lean Skill Design** | Trimmed `SKILL.md` (`58` lines, `6.5 KB`) with on-demand `references/` playbooks and zero bloated binary cutouts. |
+
+## Preview
+
+<p align="center">
+  <img src="docs/hero_preview.png" alt="3Blue1Brown 3-panel dense wide canvas with curve tracer, flowing circuit, and rotating phasor" width="49%"/>
+  <img src="docs/install_preview.png" alt="Install once and prompt any topic in English or Arabic" width="49%"/>
+</p>
+
+## Quick Start
+
+### 1. Install globally
+
+Paste into **Antigravity**, **Claude Code**, or any compatible coding agent:
 
 ```text
 Install the /theory-explainer skill globally from https://github.com/FadhlAlsabar/theory_explainer
 ```
 
-Or install it with `npx`:
+Or install directly via CLI:
 
 ```sh
 npx skills add FadhlAlsabar/theory_explainer --skill theory-explainer --global --yes
 ```
 
-Prerequisites checked automatically by `scripts/check_env.py`:
+### 2. Prerequisites
 
-- **[Python](https://www.python.org) 3.10+** with packages in `requirements.txt` (`manim`, `edge-tts`, `mutagen`, `numpy`, `scipy`, `pillow`).
-- **[FFmpeg](https://ffmpeg.org) & FFprobe** for crossfades, optical bloom, optional shutter blur, Beat-1/LUFS checks, and mastering.
-- **Optional:** LaTeX + `dvisvgm` (MiKTeX / TeX Live) for full `MathTex` equations, **[Blender](https://www.blender.org)** for sparing `< 10%` 3D hero shots, and **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** for downloading reference URLs in `analyze_ref.py`.
+Checked automatically by `skills/theory-explainer/scripts/check_env.py`:
 
-## How to use theory explainer
+- **Python 3.10+** with [`requirements.txt`](requirements.txt) (`manim`, `edge-tts`, `mutagen`, `numpy`, `scipy`, `pillow`).
+- **FFmpeg & FFprobe** for mastering, optical bloom, Beat-1 audio checks, and LUFS loudness verification.
+- **Optional:** LaTeX + `dvisvgm` (MiKTeX / TeX Live) for full `MathTex`, **Blender** for sparing `<10%` 3D hero shots, and **yt-dlp** for analyzing reference URLs.
 
-1. **Install.** Add the skill globally once.
-2. **Prompt.** Give your agent any theory, lecture notes, paper, codebase, or reference video:
+### 3. Prompt your video
 
-   ```text
-   /theory-explainer explain Shannon entropy in English and Arabic with deep intuition
-   ```
+```text
+/theory-explainer explain Shannon entropy in English and Arabic with deep intuition
+```
 
-3. **Language Gate & Contract-First Swarm Build (default):** Before starting, the agent confirms whether you want **Arabic (Fusha)**, **English**, or **Both** (if not stated in your prompt). Then `@writer` locks `writer/studio_contract.json` while `@sound` pre-builds `sound/sfx/`; competing 2D-first acts (`@act1`–`@act3` for `<= 15m`, `@act1`–`@act2` for `> 15m`; or `single-agent` on request) write single-codebase `THEORY_LANG` scenes, prewarm audio (`--prewarm`), and clear `scripts/review_scenes.py` (`0` errors).
-4. **Parallel QA & Bounded 2-Round Roast (`reviewer.md`):** Each act renders fast `480p15` primary-language drafts (`--disable_caching`), while `@reviewer` (8-dimension QA + per-act `< 10%` 3D gate) and `@director` (8 Hz continuity carry `>= 0.50` + creative framing roast) iterate for up to 2 roast rounds (longer only if `[CRITICAL]`) until `0` `[CRITICAL]` / `[MAJOR]` issues remain.
-5. **Winning-Scenes-Only `1080p60` Render & Master (`master_film.py`):** `@director` picks winning cuts in `director/editorial_manifest.json` + bridges; only winning acts render selected scenes at `1080p60` (or `--4k`) in BOTH EN + AR; `@sound` masters `final/` (`--bloom 0.05`, ducked audio) and `@reviewer` signs off final contact sheets + `ffprobe` streams.
+```text
+/theory-explainer explain single-line-to-ground fault derivation with a worked example in English (single-agent)
+```
 
-## Make it yours
+Before building, the agent confirms your language choice (**Arabic**, **English**, or **Both**) if not already stated, then runs the pipeline:
+1. Prewarms Edge-TTS voiceovers & `WordBoundary` timings.
+2. Audits scenes with `review_scenes.py` (`0` errors, no slide wipes, no visible pen nib, plain English prose).
+3. Drafts at `480p15`, inspects `inspect_film.py` contact sheets & continuity (`>= 0.50` carry), and runs the 8-dimension reviewer rubric.
+4. Masters the final `1080p60` (or `--4k`) cut with `--bloom 0.05`, subtle high-passed SFX, and ducked felt-piano music (`-3.0 dBTP` ceiling).
 
-Override obsidian `mood` (`classic`, `ember`, `cyber`, `thermal`), `custom_sfx_dir`, `bloom_opacity`, optional `bottom_wave`, `music_db`, or default voices in `~/.config/theory-explainer/style.json`. Every key is documented in [`reference.md`](skills/theory-explainer/reference.md).
+## Customize (`~/.config/theory-explainer/style.json`)
 
-## What's inside
+```json
+{
+  "mood": "classic",
+  "voice_en": "en-human",
+  "voice_ar": "ar-fusha",
+  "bloom_opacity": 0.05,
+  "music_db": -20.5,
+  "hand_dir": ""
+}
+```
 
-- [`SKILL.md`](skills/theory-explainer/SKILL.md) — Default 6-role Studio Swarm workflow, core bilingual craft rules, and 6-stage pipeline.
-- [`references/studio-swarm.md`](skills/theory-explainer/references/studio-swarm.md) — 6-role roster (`<= 15m`/`> 15m` act scaling), tiered models, `studio_contract.json` schema, and 4-phase choreography.
-- [`references/onetake-craft.md`](skills/theory-explainer/references/onetake-craft.md) — Curiosity-driven Socratic inquiry, continuous carry transitions, cadence contrast, and reference deconstruction.
-- [`references/gsap-motion.md`](skills/theory-explainer/references/gsap-motion.md) — GSAP-inspired ManimCE motion engine (`expo.in` curve tracers, `slow_mo`, `cubic_bezier`, staggers, `flip_layout`, interactive sliders).
-- [`references/pen-and-chapter-map.md`](skills/theory-explainer/references/pen-and-chapter-map.md) — Arrow-free pen derivations (3B1B shading, no hand image), payoff-first hook, finale synthesis map, autonomous `< 10%` 3D option, and calm English voice.
-- [`reference.md`](skills/theory-explainer/reference.md) — `lib/motion.py` + `lib/stage.py` API, obsidian moods, path-locked motion, sustained `cue_mark`, and `style.json` schema.
-- [`reviewer.md`](skills/theory-explainer/reviewer.md) — 8-dimension Independent Video Reviewer rubric and mandatory defect fix-loop.
-- [`eval.md`](skills/theory-explainer/eval.md) — Continuity oracle, smart stillness, cadence contrast, AST gates, and contact-sheet inspection rubric.
-- [`lib/`](skills/theory-explainer/lib) — Reusable ManimCE modules (`motion.py`, `tts.py`, `stage.py`, `audio.py`).
-- [`scripts/`](skills/theory-explainer/scripts) — Setup (`check_env.py`), reference analyzer (`analyze_ref.py`), AST auditor (`review_scenes.py`), bilingual builder (`build_video.py`), 8 Hz continuity/Beat-1 inspector (`inspect_film.py`), and cinema mastering pipeline (`master_film.py`).
+Moods: `classic` (Cyan/Gold), `ember` (Amber/Coral), `cyber` (Mint/Violet), `thermal` (Red/Yellow) — always on pure `#000000`. Set `hand_dir` to override the bundled `PlaypenSans.ttf` handwriting vectors with your own stroke pack.
+
+## Repository Layout
+
+```text
+theory_explainer/
+├── docs/                                # GitHub showcase MP4, GIF & preview stills
+├── requirements.txt
+└── skills/theory-explainer/
+    ├── SKILL.md                         # Lean core rules, pipeline & swarm summary (~6.5 KB)
+    ├── reference.md                     # lib/ API, CLI flags & style.json schema
+    ├── reviewer.md · eval.md            # 8-dimension QA rubric & pass thresholds
+    ├── assets/
+    │   ├── fonts/PlaypenSans.ttf        # Bundled neat handwriting font
+    │   └── hands/user-hand/             # Pre-baked vector strokes (fallback_strokes.json)
+    ├── lib/
+    │   ├── motion.py                    # Carries, GSAP eases, spotlight_focus, tuck_and_reveal
+    │   ├── handwriting.py               # Pen-free PlaypenSans & ScrollingBlackboard (columns=2)
+    │   ├── pen.py                       # Sketch helpers & finale chapter map
+    │   ├── stage.py                     # Pure #000000 stage, path-locked flow, cue_mark, bi_text
+    │   ├── tts.py · audio.py            # Edge-TTS WordBoundary sync & felt-piano/SFX mastering
+    ├── references/                      # On-demand playbooks (loaded only when needed)
+    └── scripts/                         # check_env, analyze_ref, build_hand_vectors,
+                                         # review_scenes, build_video, inspect_film, master_film
+```
 
 ## License
 
-MIT.
+[MIT](LICENSE)
