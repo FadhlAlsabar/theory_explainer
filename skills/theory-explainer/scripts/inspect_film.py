@@ -1,8 +1,8 @@
 """
 Forensic & visual QA inspector for theory-explainer videos.
 
-Checks stream metadata, 8Hz motion energy (flagging DEAD holds >=1.5s and SLOW
-near-static stretches), black runs, corner background RGB, edge clipping, EBU R128
+Checks stream metadata, 8Hz motion energy (flagging DEAD holds >=8.0s and healthy
+2.0-8.0s calm reading holds), black runs, corner background RGB, edge clipping, EBU R128
 audio loudness/silences, and generates token-efficient contact sheets.
 
 Usage:
@@ -296,8 +296,8 @@ def main() -> int:
     ap.add_argument("--every", type=float, default=4.0, help="Seconds between regular keyframes (default: 4.0)")
     ap.add_argument("--cols", type=int, default=5, help="Contact-sheet columns (default: 5)")
     ap.add_argument("--thumb", type=int, default=384, help="Thumbnail width in pixels (default: 384)")
-    ap.add_argument("--calm-hold", type=float, default=1.5, help="Min seconds to log calm reading holds (default: 1.5)")
-    ap.add_argument("--max-hold", type=float, default=3.5, help="Seconds before flagging accidental FREEZE (default: 3.5)")
+    ap.add_argument("--calm-hold", type=float, default=2.0, help="Min seconds to log calm steady reading holds (default: 2.0)")
+    ap.add_argument("--max-hold", type=float, default=8.0, help="Seconds before flagging accidental FREEZE (default: 8.0; steady 2.0-8.0s reading holds are healthy)")
     ap.add_argument("--dead-thresh", type=float, default=0.08)
     ap.add_argument("--slow-thresh", type=float, default=0.35)
     ap.add_argument("--at", default="", help="Extra comma-separated timestamps (seconds) to grab")
@@ -399,7 +399,7 @@ def main() -> int:
         f"ACCIDENTAL FREEZES (>={a.max_hold:.1f}s, diff<{a.dead_thresh}):",
     ]
     lines += [f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in freezes] or ["  none"]
-    lines += [f"CALM READING HOLDS ({a.calm_hold:.1f}-{a.max_hold:.1f}s, valid when dense math/text reads):"]
+    lines += [f"CALM READING HOLDS ({a.calm_hold:.1f}-{a.max_hold:.1f}s, healthy steady dwelling during explanations):"]
     lines += [f"  {s:7.2f}-{e:7.2f}  ({d:.2f}s)" for s, e, d in calm_holds] or ["  none"]
     lines += [
         f"CONTINUITY & CADENCE ORACLE: mean_carry={oracle['mean_carry_score']}  "

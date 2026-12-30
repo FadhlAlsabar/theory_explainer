@@ -177,15 +177,19 @@ def main() -> int:
     ap.add_argument("--prewarm", type=Path, default=None, help="Pre-synthesize Edge-TTS audio & WordBoundary maps from narration.py")
     ap.add_argument("--workers", type=int, default=6, help="Parallel TTS prewarm workers (default: 6)")
     ap.add_argument("--langs", default="en", help="Comma-separated languages, e.g. 'en,ar_fusha' (default: en)")
+    ap.add_argument("--voice-lang", default=None, help="Optional voiceover language override (e.g. 'ar_fusha' with --langs en for English visuals + Arabic voice)")
     ap.add_argument("--output", type=Path, default=None, help="Explicit output MP4 path (single-language mode)")
     ap.add_argument("--output-dir", type=Path, default=Path("output"), help="Output directory when building 1+ languages")
     ap.add_argument("--slug", default="explainer", help="Filename stem prefix when using --output-dir")
     ap.add_argument("--quality", choices=["l", "m", "h", "k"], default="h")
     ap.add_argument("--fps", type=int, default=60)
-    ap.add_argument("--master", action="store_true", help="Apply optical bloom, vignette, and sidechain felt-piano mastering")
+    ap.add_argument("--master", action="store_true", help="Apply optical bloom, vignette, and sidechain Openverse/documentary mastering")
     ap.add_argument("--bloom", type=float, default=0.05)
-    ap.add_argument("--music-db", type=float, default=-20.5)
+    ap.add_argument("--music-db", type=float, default=-25.5)
     ap.add_argument("--music", type=Path, default=None, help="Custom royalty-free background music track (.mp3/.wav)")
+    ap.add_argument("--mood", default="classic", choices=["classic", "ember", "cyber", "thermal"])
+    ap.add_argument("--music-source", default="openverse", choices=["openverse", "documentary", "piano", "none"])
+    ap.add_argument("--music-query", default=None, help="Optional Openverse music search query")
     ap.add_argument("--shutter", action="store_true", help="Enable subtle 2-frame weighted shutter motion blur during mastering")
     ap.add_argument("--4k", dest="is_4k", action="store_true", help="Render & master at 4K (3840x2160) instead of 1080p")
     ap.add_argument("--allow-cache", action="store_true", help="Allow Manim partial movie cache (disabled by default to avoid Beat-1 audio drop)")
@@ -193,9 +197,11 @@ def main() -> int:
 
     inject_discovered_paths()
     langs = [_norm_lang(x) for x in args.langs.split(",") if x.strip()]
+    voice_lang = _norm_lang(args.voice_lang) if args.voice_lang else None
 
     if args.prewarm is not None:
-        rc = _run_prewarm(args.prewarm, langs, args.workers)
+        pw_langs = [voice_lang] if (voice_lang and args.voice_lang) else langs
+        rc = _run_prewarm(args.prewarm, pw_langs, args.workers)
         if not args.manifest and not args.scenes:
             return rc
 
@@ -206,10 +212,12 @@ def main() -> int:
 
     eff_quality = "k" if args.is_4k else args.quality
     for lang in langs:
-        short_tag = "ar" if lang == "ar_fusha" else "en"
+        short_tag = "ar" if (voice_lang or lang) == "ar_fusha" else "en"
         media_dir = Path(f"m_{short_tag}").resolve()
         env = os.environ.copy()
         env["THEORY_LANG"] = lang
+        if voice_lang is not None:
+            env["THEORY_VOICE_LANG"] = voice_lang
 
         rendered_mp4s: list[Path] = []
         print(f"\n=== Rendering Language Pass: {lang} (THEORY_LANG={lang}) ===", flush=True)
@@ -244,6 +252,7 @@ def main() -> int:
                     segs, out_path, Path(tmp), fps=args.fps,
                     bloom_opacity=args.bloom, music_db=args.music_db,
                     is_4k=args.is_4k, shutter=args.shutter, custom_music=args.music,
+                    mood=args.mood, music_source=args.music_source, music_query=args.music_query,
                 )
         else:
             _concat_clips(rendered_mp4s, out_path, args.fps)

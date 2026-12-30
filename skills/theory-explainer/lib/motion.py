@@ -1053,14 +1053,16 @@ def spotlight_focus(
     dim_opacity: float = 0.22,
     active_opacity: float = 1.0,
     scale_focus: float = 1.0,
-    run_time: float = 0.65,
+    run_time: float = 0.85,
     rate_func: Callable[[float], float] = whip_expo_in_out,
 ) -> None:
     """
-    Keep multiple diagrams/steps persistently on the wide 16:9 canvas:
-    smoothly dim `peers` to `dim_opacity` while highlighting `active` at `active_opacity`
+    Steady Focus Mode A (no flashes, no periodic pulses, no pop-forward jumps):
+    keep multiple connected diagrams/steps on the wide 16:9 canvas, smoothly dimming
+    `peers` to `dim_opacity` while holding `active` steadily readable at `active_opacity`
     (preserving each shape's original fill_opacity & stroke_opacity — hollow shapes stay hollow!).
-    Zero slide wipes!
+    Keep `scale_focus=1.0` so focused equations never jump forward repeatedly.
+    Do NOT pair with `Indicate`, `ShowPassingFlash`, or Mode B brightening pulses.
     """
     act_list = _as_mob_list(active)
     peer_list = _as_mob_list(peers)
@@ -1126,3 +1128,24 @@ def tuck_and_reveal(
         anims.append(FadeIn(m, shift=UP * 0.25))
     if anims:
         scene.play(*anims, run_time=float(run_time), rate_func=rate_func)
+
+
+def silent_motion_beat(
+    scene,
+    *animations,
+    run_time: float = 2.8,
+    rate_func: Callable[[float], float] | None = None,
+    settle_wait: float = 0.35,
+) -> None:
+    """
+    Intentional Silent-Motion Visual Discovery Window (2.0-4.0s):
+    Voice finishes cleanly while animation continues unfolding over quiet background
+    music (-25.5 dB), letting the viewer watch the geometry and deduce the insight.
+    """
+    if animations:
+        kwargs: dict[str, Any] = {"run_time": float(run_time)}
+        if rate_func is not None:
+            kwargs["rate_func"] = rate_func
+        scene.play(*animations, **kwargs)
+    if settle_wait > 0.02:
+        scene.wait(float(settle_wait))

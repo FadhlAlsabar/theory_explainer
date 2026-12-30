@@ -3,7 +3,10 @@ Automated AST & static engineering reviewer for theory-explainer projects.
 
 Audits `narration.py` and scene modules (`s[0-9][0-9]_*.py` or `--files`) for:
   - Missing bilingual SCRIPTS keys or raw LaTeX/ASCII syntax in TTS prose
-  - Curiosity questions (`?` / `؟`), expressive emotion variety, and plain everyday English (`AI_HYPE_PROSE`)
+  - Curiosity questions (`?` / `؟`), expressive emotion variety, plain everyday English (`AI_HYPE_PROSE`), simple calm filler-free Arabic (`AR_FILLER_HYPE_PROSE`), visual-first summarized math/bitstring narration (`VERBOSE_MATH_RECITATION`), full Arabic diacritics (`LOW_ARABIC_TASHKEEL`), and zero raw digits/Latin words in Arabic TTS (`AR_RAW_LATIN_OR_DIGIT`)
+  - Missing/incomplete `symbol_table` or invalid `first_beat` references in `writer/studio_contract.json` (`UNEXPLAINED_SYMBOL_CONTRACT`)
+  - Enumerated/bulleted lists (`ENUMERATED_LIST`, `ENUMERATED_NARRATION`)
+  - Flashing/pop-forward focus pulses (`FLASH_PULSE_FOCUS`: Indicate, Flash, ShowPassingFlash, Circumscribe, Wiggle)
   - Stray `make_arabic_text` calls when English (`en`) is enabled
   - Missing language keys or transient `hold=False` cues in `cue_mark`/`cue_focus`
   - Banned background scatter dots, stars, `make_ambient_field`, or `make_ambient_aura`
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -32,10 +36,58 @@ AI_HYPE_RE = re.compile(
     r"behold|embark on a journey|testament to|remarkably effortlessly)\b",
     re.IGNORECASE,
 )
+AR_FILLER_HYPE_RE = re.compile(
+    r"(جميل\s+ورائع|رائع\s+وجميل|رائع\s+وأنيق|جميل\s+وأنيق|أنيق\s+ورائع|"
+    r"مذهل\s+للغاية|مدهش\s+للغاية|في\s+غاية\s+الروعة|تحفة\s+فنية|بشكل\s+مذهل|بشكل\s+لافت|على\s+نحو\s+لافت|"
+    r"بلا\s+أدنى\s+شك|مما\s+لا\s+شك\s+فيه|من\s+الجدير\s+بالذكر|في\s+حقيقة\s+الأمر|من\s+المثير\s+للاهتمام|"
+    r"نغوص\s+في\s+أعماق|سبر\s+أغوار|رحلة\s+شيقة|يلعب\s+دوراً?\s+محورياً?|ممهّ?دةً?\s+الطريق|"
+    r"تلك\s+اللعنة|كسر\s+اللعنة|مفاجأة\s+صادمة|دون\s+إنذار|همس\s+البشرية|"
+    r"ببراعة|بأناقة|فائقة\s+الدقة|\bمذهل(?:ة|اً)?\b|\bساحر(?:ة|اً)?\b|\bعبقري(?:ة|اً)?\b|"
+    r"\bصادمة\b|\bينهش\b|\bتهمس\b)",
+)
+VERBOSE_BIT_RUN_RE = re.compile(
+    r"(?:(?:\b(?:zero|one)\b[\s,\-]*){5,}|"
+    r"(?:\b(?:صفر|واحد|صفراً|واحداً|وصفر|وواحد)\b[\s،,\-]*){5,})",
+    re.IGNORECASE,
+)
+VERBOSE_DEC_EN_RE = re.compile(
+    r"\bpoint\s+(?:zero|one|two|three|four|five|six|seven|eight|nine)\b",
+    re.IGNORECASE,
+)
+VERBOSE_DEC_AR_RE = re.compile(r"فاصلة")
+VERBOSE_TERM_CHAIN_EN_RE = re.compile(
+    r"(?:\b(?:times|multiplied by|divided by|log)\b.{0,40}\b(?:plus|minus)\b.{0,40}){2,}\b(?:times|multiplied by|divided by|log)\b",
+    re.IGNORECASE,
+)
+VERBOSE_TERM_CHAIN_AR_RE = re.compile(
+    r"(?:(?:\b(?:ضرب|مضروب|مضروباً|مقسوماً?|لوغاريتم)\b|\bفي\s+(?:صفر|واحد|اثنين|ثلاثة|أربعة|خمسة|ستة|سبعة|ثمانية|تسعة)).{0,45}\b(?:زائد|ناقص)\b.{0,45}){2,}(?:\b(?:ضرب|مضروب|مضروباً|مقسوماً?|لوغاريتم)\b|\bفي\s+(?:صفر|واحد|اثنين|ثلاثة|أربعة|خمسة|ستة|سبعة|ثمانية|تسعة))",
+)
 RAW_TEXT_MATH_RE = re.compile(
     r"(\b[A-Za-z]+_[A-Za-z0-9]+\b|->|<=|>=|\^[0-9A-Za-z{(]|\\frac|\\sum|"
     r"\b[A-Za-z][0-9]?\s*=\s*[A-Za-z0-9\\(\[])"
 )
+ENUM_LIST_RE = re.compile(
+    r"(?:^|\n)\s*(?:\{[a-z_]+\}\s*)?(?:[•▪▸‣●○◆◇]\s+|\d+[)\.]\s+[A-Za-z\u0600-\u06FF]|Step\s+\d+\s*[:.)\-]|الخطوة\s+\d+)",
+    re.IGNORECASE,
+)
+NAR_ENUM_RE = re.compile(
+    r"(?:\bfirst\b.{1,160}\bsecond\b.{1,160}\bthird\b|\bnumber one\b.{1,160}\bnumber two\b|أولاً.{1,160}ثانياً.{1,160}ثالثاً)",
+    re.IGNORECASE | re.DOTALL,
+)
+_AR_LETTER_RE = re.compile(r"[\u0621-\u063A\u0641-\u064A]")
+_TASHKEEL_RE = re.compile(r"[\u064B-\u0652\u0670]")
+AR_RAW_LATIN_OR_DIGIT_RE = re.compile(r"(?:[0-9\u0660-\u0669]|\b[A-Za-z]{2,}\b)")
+
+
+def _strip_arabic_diacritics(s: str) -> str:
+    return re.sub(r"[\u064b-\u065f\u0670\u0640]", "", s)
+
+
+def _measure_tashkeel_ratio(text: str) -> float:
+    letters = len(_AR_LETTER_RE.findall(text))
+    if letters == 0:
+        return 0.0
+    return len(_TASHKEEL_RE.findall(text)) / letters
 
 
 @dataclass
@@ -73,7 +125,7 @@ def _extract_str_constant(node: ast.AST) -> str | None:
     return None
 
 
-def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
+def audit_narration(nar_path: Path, langs: list[str], beat_keys_out: set[str] | None = None) -> list[Finding]:
     findings: list[Finding] = []
     if not nar_path.exists():
         findings.append(Finding("WARN", str(nar_path), 1, "MISSING_NARRATION", "narration.py not found; skipping SCRIPTS audit."))
@@ -104,6 +156,8 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
 
     for k_node, v_node in zip(scripts_dict.keys, scripts_dict.values):
         beat_key = _extract_str_constant(k_node) if k_node is not None else "<dynamic>"
+        if beat_keys_out is not None and beat_key and beat_key != "<dynamic>":
+            beat_keys_out.add(beat_key)
         line_no = getattr(k_node or v_node, "lineno", 1)
         if not isinstance(v_node, ast.Dict):
             findings.append(Finding("ERROR", fname, line_no, "BAD_BEAT_ENTRY", f"SCRIPTS[{beat_key!r}] must be a dict."))
@@ -130,9 +184,10 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
                 if text_val is not None and not text_val.strip():
                     findings.append(Finding("ERROR", fname, v_line, "EMPTY_SCRIPT", f"SCRIPTS[{beat_key!r}]['{lang}'] is empty."))
                 elif text_val is not None:
+                    check_txt = _strip_arabic_diacritics(text_val) if lang == "ar_fusha" else text_val
                     if "?" in text_val or "\u061f" in text_val:
                         has_question = True
-                    m = RAW_TTS_RE.search(text_val)
+                    m = RAW_TTS_RE.search(check_txt)
                     if m:
                         findings.append(
                             Finding(
@@ -141,7 +196,7 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
                             )
                         )
                     if lang == "en":
-                        hm = AI_HYPE_RE.search(text_val)
+                        hm = AI_HYPE_RE.search(check_txt)
                         if hm:
                             findings.append(
                                 Finding(
@@ -149,6 +204,59 @@ def audit_narration(nar_path: Path, langs: list[str]) -> list[Finding]:
                                     f"SCRIPTS[{beat_key!r}]['en'] uses stiff AI phrasing ({hm.group(0)!r}); use simple, everyday conversational English.",
                                 )
                             )
+                    elif lang == "ar_fusha":
+                        ahm = AR_FILLER_HYPE_RE.search(check_txt)
+                        if ahm:
+                            findings.append(
+                                Finding(
+                                    "WARN", fname, v_line, "AR_FILLER_HYPE_PROSE",
+                                    f"SCRIPTS[{beat_key!r}]['ar_fusha'] uses Arabic filler, stacked praise, poetic flair, or stiff translationese ({ahm.group(0)!r}); rewrite in simple, calm, direct everyday Arabic while keeping scientific terms exact.",
+                                )
+                            )
+                        ar_letters_n = len(_AR_LETTER_RE.findall(text_val))
+                        if ar_letters_n >= 15:
+                            t_ratio = _measure_tashkeel_ratio(text_val)
+                            if t_ratio < 0.55:
+                                findings.append(
+                                    Finding(
+                                        "WARN", fname, v_line, "LOW_ARABIC_TASHKEEL",
+                                        f"SCRIPTS[{beat_key!r}]['ar_fusha'] has low Arabic diacritics density ({t_ratio:.2f} < 0.55); add full accurate tashkeel (حركات) so ar-KW-FahedNeural sounds lively, natural, and expressive rather than flat.",
+                                    )
+                                )
+                        ldm = AR_RAW_LATIN_OR_DIGIT_RE.search(check_txt)
+                        if ldm:
+                            findings.append(
+                                Finding(
+                                    "WARN", fname, v_line, "AR_RAW_LATIN_OR_DIGIT",
+                                    f"SCRIPTS[{beat_key!r}]['ar_fusha'] contains raw digits or Latin words ({ldm.group(0)!r}); write spoken Arabic words instead.",
+                                )
+                            )
+                    if NAR_ENUM_RE.search(check_txt):
+                        findings.append(
+                            Finding(
+                                "WARN", fname, v_line, "ENUMERATED_NARRATION",
+                                f"SCRIPTS[{beat_key!r}]['{lang}'] reads like a numbered checklist; remove enumerations and connect ideas organically.",
+                            )
+                        )
+                    v_reason = None
+                    bm = VERBOSE_BIT_RUN_RE.search(check_txt)
+                    if bm:
+                        v_reason = f"bitstring run {bm.group(0)!r}"
+                    else:
+                        dec_n = len(VERBOSE_DEC_AR_RE.findall(check_txt)) if lang == "ar_fusha" else len(VERBOSE_DEC_EN_RE.findall(check_txt))
+                        if dec_n >= 5:
+                            v_reason = f"{dec_n} spoken decimals in one beat"
+                        else:
+                            tm = (VERBOSE_TERM_CHAIN_AR_RE if lang == "ar_fusha" else VERBOSE_TERM_CHAIN_EN_RE).search(check_txt)
+                            if tm:
+                                v_reason = f"term chain {tm.group(0)!r}"
+                    if v_reason is not None:
+                        findings.append(
+                            Finding(
+                                "WARN", fname, v_line, "VERBOSE_MATH_RECITATION",
+                                f"SCRIPTS[{beat_key!r}]['{lang}'] recites long bitstrings, decimal lists, or repetitive multi-term arithmetic aloud ({v_reason}); let the screen + steady `cue_mark` display the full numbers/terms while narration states only the opening/pattern ('starting with ... and the rest on screen') or points directly to the highlighted result.",
+                            )
+                        )
         if has_question:
             question_beats += 1
 
@@ -322,6 +430,26 @@ def audit_scene(scene_path: Path, langs: list[str]) -> list[Finding]:
                     )
                 )
 
+        if name in {"Indicate", "Flash", "ShowPassingFlash", "Circumscribe", "Wiggle"}:
+            findings.append(
+                Finding(
+                    "WARN", fname, node.lineno, "FLASH_PULSE_FOCUS",
+                    f"{name}() creates a distracting bright flash or pop-forward pulse; use steady focus instead — either dim peers + steady shade (cue_mark(..., peers=..., focus_mode='dim_shade')) OR keep background steady and frame/brighten target (cue_mark(..., focus_mode='bright_frame')).",
+                )
+            )
+
+        if name in {"Text", "MarkupText", "bi_text", "make_hand_text", "write_line", "make_handwritten_note"}:
+            for arg_node in node.args[:2]:
+                txt_val = _extract_str_constant(arg_node)
+                if txt_val and ENUM_LIST_RE.search(txt_val):
+                    findings.append(
+                        Finding(
+                            "WARN", fname, node.lineno, "ENUMERATED_LIST",
+                            f"{name}({txt_val[:48]!r}) uses numbered/bulleted list formatting; remove enumerations and explain continuously through connected visuals and flowing prose.",
+                        )
+                    )
+                    break
+
         if name == "Text" and node.args:
             txt_val = _extract_str_constant(node.args[0])
             if txt_val:
@@ -345,6 +473,82 @@ def audit_scene(scene_path: Path, langs: list[str]) -> list[Finding]:
     return findings
 
 
+def audit_contract_symbols(project_dir: Path, beat_keys: set[str]) -> list[Finding]:
+    """Validate writer/studio_contract.json symbol_table entries if present."""
+    contract_path = project_dir / "writer" / "studio_contract.json"
+    if not contract_path.exists():
+        return []
+
+    fname = "writer/studio_contract.json"
+    try:
+        data = json.loads(contract_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [
+            Finding(
+                "WARN", fname, 1, "UNEXPLAINED_SYMBOL_CONTRACT",
+                f"Could not parse studio_contract.json ({exc}); fix JSON so symbol_table can be audited.",
+            )
+        ]
+
+    if not isinstance(data, dict):
+        return [
+            Finding(
+                "WARN", fname, 1, "UNEXPLAINED_SYMBOL_CONTRACT",
+                "studio_contract.json root must be an object containing a non-empty 'symbol_table' list.",
+            )
+        ]
+
+    sym_table = data.get("symbol_table")
+    if not isinstance(sym_table, list) or len(sym_table) == 0:
+        return [
+            Finding(
+                "WARN", fname, 1, "UNEXPLAINED_SYMBOL_CONTRACT",
+                "studio_contract.json is missing a non-empty 'symbol_table'; list every letter/variable with its plain meaning, role, and first_beat.",
+            )
+        ]
+
+    findings: list[Finding] = []
+    for idx, entry in enumerate(sym_table):
+        if not isinstance(entry, dict):
+            findings.append(
+                Finding(
+                    "WARN", fname, 1, "UNEXPLAINED_SYMBOL_CONTRACT",
+                    f"symbol_table[{idx}] must be an object with 'symbol' and plain meaning ('meaning_en'/'meaning_ar').",
+                )
+            )
+            continue
+        symbol = entry.get("symbol")
+        if not isinstance(symbol, str) or not symbol.strip():
+            findings.append(
+                Finding(
+                    "WARN", fname, 1, "UNEXPLAINED_SYMBOL_CONTRACT",
+                    f"symbol_table[{idx}] is missing a non-empty 'symbol' name.",
+                )
+            )
+            continue
+        has_meaning = any(
+            isinstance(entry.get(k), str) and entry[k].strip()
+            for k in ("meaning_en", "meaning_ar", "meaning")
+        )
+        if not has_meaning:
+            findings.append(
+                Finding(
+                    "WARN", fname, 1, "UNEXPLAINED_SYMBOL_CONTRACT",
+                    f"symbol_table entry {symbol!r} lacks a plain meaning ('meaning_en', 'meaning_ar', or 'meaning').",
+                )
+            )
+        first_beat = entry.get("first_beat")
+        if isinstance(first_beat, str) and first_beat.strip() and beat_keys:
+            if first_beat.strip() not in beat_keys:
+                findings.append(
+                    Finding(
+                        "WARN", fname, 1, "UNEXPLAINED_SYMBOL_CONTRACT",
+                        f"symbol_table entry {symbol!r} references first_beat={first_beat!r}, which was not found in SCRIPTS.",
+                    )
+                )
+    return findings
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Static AST pre-review auditor for theory-explainer scenes & narration.")
     ap.add_argument("--project-dir", type=Path, default=Path("."), help="Project directory containing narration.py and scene files")
@@ -359,8 +563,10 @@ def main() -> int:
     nar_path = args.narration.resolve() if args.narration else proj / "narration.py"
 
     all_findings: list[Finding] = []
+    beat_keys: set[str] = set()
     if not args.files or args.narration is not None or nar_path.exists():
-        all_findings.extend(audit_narration(nar_path, langs))
+        all_findings.extend(audit_narration(nar_path, langs, beat_keys_out=beat_keys))
+    all_findings.extend(audit_contract_symbols(proj, beat_keys))
 
     scene_files = [p.resolve() for p in args.files] if args.files else sorted(proj.glob("s[0-9][0-9]_*.py"))
     if not scene_files:

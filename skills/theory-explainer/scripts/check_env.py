@@ -120,6 +120,17 @@ def main() -> int:
     else:
         print("\nLaTeX + dvisvgm ready -> full MathTex equation rendering enabled.")
 
+    # Non-blocking audio library status (Real CC0 SFX pack + Openverse API auth mode)
+    skill_dir = Path(__file__).resolve().parents[1]
+    sfx_dir = skill_dir / "assets" / "sfx"
+    sfx_wavs = list(sfx_dir.glob("*.wav")) if sfx_dir.exists() else []
+    sfx_tag = "OK" if len(sfx_wavs) >= 12 else ("PARTIAL" if sfx_wavs else "MISSING [OPTIONAL]")
+    print(f"  [{sfx_tag:18}] {'Real SFX pack':20} -> {len(sfx_wavs)} WAVs ({sfx_dir})")
+
+    has_ov_oauth = bool(os.environ.get("OPENVERSE_CLIENT_ID") and os.environ.get("OPENVERSE_CLIENT_SECRET"))
+    ov_mode = "OAuth2 configured (10k searches/day)" if has_ov_oauth else "Anonymous/curated mode (direct CDN + 10 searches/day)"
+    print(f"  [{'OK':18}] {'Openverse API':20} -> {ov_mode}")
+
     return 0 if all_required_ok else 1
 
 

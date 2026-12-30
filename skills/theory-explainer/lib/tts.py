@@ -37,20 +37,38 @@ DEFAULT_PITCH = "+0Hz"
 DEFAULT_VOLUME = "+0%"
 
 EMOTION_PROSODY: dict[str, tuple[str, str, str]] = {
-    "board": ("-7%", "+0Hz", "+0%"),
-    "warm": ("-4%", "+0Hz", "+0%"),
-    "intimate": ("-8%", "-1Hz", "-5%"),
-    "calm": ("-7%", "-1Hz", "-3%"),
-    "thoughtful": ("-7%", "-1Hz", "-2%"),
-    "inquisitive": ("-5%", "+2Hz", "+2%"),
-    "skeptical": ("-6%", "+1Hz", "-1%"),
-    "curious": ("-5%", "+2Hz", "+2%"),
-    "wonder": ("-7%", "+1Hz", "-2%"),
-    "revelation": ("-5%", "+1Hz", "+4%"),
-    "excited": ("-1%", "+2Hz", "+5%"),
-    "emphatic": ("-4%", "+1Hz", "+6%"),
-    "dramatic": ("-6%", "+1Hz", "+4%"),
-    "playful": ("-1%", "+2Hz", "+3%"),
+    "board": ("-13%", "+0Hz", "+0%"),
+    "warm": ("-11%", "+0Hz", "+0%"),
+    "intimate": ("-14%", "-1Hz", "-5%"),
+    "calm": ("-13%", "-1Hz", "-3%"),
+    "thoughtful": ("-14%", "-1Hz", "-2%"),
+    "inquisitive": ("-11%", "+2Hz", "+2%"),
+    "skeptical": ("-12%", "+1Hz", "-1%"),
+    "curious": ("-11%", "+2Hz", "+2%"),
+    "wonder": ("-13%", "+1Hz", "-2%"),
+    "revelation": ("-12%", "+1Hz", "+4%"),
+    "excited": ("-8%", "+2Hz", "+5%"),
+    "emphatic": ("-11%", "+1Hz", "+6%"),
+    "dramatic": ("-13%", "+1Hz", "+4%"),
+    "playful": ("-8%", "+2Hz", "+3%"),
+}
+
+# Expressive, warm, lively prosody tuned for fully diacritized Arabic voices (default: ar-KW-FahedNeural).
+AR_EMOTION_PROSODY: dict[str, tuple[str, str, str]] = {
+    "curious": ("-7%", "+3Hz", "+2%"),
+    "inquisitive": ("-8%", "+3Hz", "+2%"),
+    "skeptical": ("-10%", "-1Hz", "-1%"),
+    "thoughtful": ("-12%", "-2Hz", "-2%"),
+    "board": ("-11%", "+0Hz", "+0%"),
+    "warm": ("-9%", "+1Hz", "+0%"),
+    "wonder": ("-11%", "+2Hz", "-1%"),
+    "revelation": ("-9%", "+2Hz", "+4%"),
+    "emphatic": ("-8%", "+2Hz", "+5%"),
+    "intimate": ("-12%", "-2Hz", "-3%"),
+    "playful": ("-6%", "+3Hz", "+3%"),
+    "excited": ("-6%", "+3Hz", "+4%"),
+    "calm": ("-12%", "-1Hz", "-2%"),
+    "dramatic": ("-11%", "+1Hz", "+3%"),
 }
 
 VOICE_PRESETS: dict[str, str] = {
@@ -62,8 +80,10 @@ VOICE_PRESETS: dict[str, str] = {
     "en-gb": "en-GB-OliverNeural",
     "en-christopher": "en-US-ChristopherNeural",
     "en-female": "en-US-AriaNeural",
-    "ar": "ar-JO-TaimNeural",
-    "ar-fusha": "ar-JO-TaimNeural",
+    "ar": "ar-KW-FahedNeural",
+    "ar-fusha": "ar-KW-FahedNeural",
+    "ar-kw": "ar-KW-FahedNeural",
+    "ar-fahed": "ar-KW-FahedNeural",
     "ar-jo": "ar-JO-TaimNeural",
     "ar-sa": "ar-SA-HamedNeural",
     "ar-female": "ar-SA-ZariyahNeural",
@@ -74,6 +94,18 @@ VOICE_PRESETS: dict[str, str] = {
 
 def _strip_arabic_diacritics(s: str) -> str:
     return re.sub(r"[\u064b-\u065f\u0670\u0640]", "", s)
+
+
+_AR_LETTER_RE = re.compile(r"[\u0621-\u063A\u0641-\u064A]")
+_TASHKEEL_RE = re.compile(r"[\u064B-\u0652\u0670]")
+
+
+def measure_tashkeel_ratio(text: str) -> float:
+    """Return ratio of Arabic diacritic marks (tashkeel) to base Arabic letters (target >= 0.60, floor >= 0.55)."""
+    letters = len(_AR_LETTER_RE.findall(text))
+    if letters == 0:
+        return 0.0
+    return len(_TASHKEEL_RE.findall(text)) / letters
 
 
 def _norm_word(s: str) -> str:
@@ -166,7 +198,7 @@ def _measure_mp3_duration(path: Path) -> float:
         return 2.0
 
 
-def _estimate_reading_duration(text: str, words_per_sec: float = 2.6) -> float:
+def _estimate_reading_duration(text: str, words_per_sec: float = 2.2) -> float:
     words = max(1, len(text.split()))
     return max(1.2, round(words / words_per_sec + 0.35, 2))
 
@@ -245,28 +277,55 @@ def synthesize_cached_voiceover(
     mp3_path = cache_dir / f"vo_{digest}.mp3"
     words_path = mp3_path.with_suffix(".words.json")
 
-    if not mp3_path.exists() or mp3_path.stat().st_size == 0 or not words_path.exists():
+    def _passes_tts_guard(mp3_file: Path, words_file: Path) -> tuple[bool, float]:
+        if not mp3_file.exists() or mp3_file.stat().st_size == 0 or not words_file.exists():
+            return False, 0.0
+        wb = load_word_timings(mp3_file)
+        if not wb:
+            return False, 0.0
+        dur = _measure_mp3_duration(mp3_file)
+        is_ar = voice.lower().startswith("ar-")
+        words_n = max(1, len(text.split()))
+        if words_n >= 4:
+            plain_chars = len(_strip_arabic_diacritics(text).replace(" ", ""))
+            cps = plain_chars / max(0.1, dur)
+            max_cps = 13.5 if is_ar else 18.5
+            min_dur = max(1.0, words_n * (0.28 if is_ar else 0.20))
+            if dur < min_dur or cps > max_cps:
+                return False, dur
+        return True, dur
+
+    ok_cached, cached_dur = _passes_tts_guard(mp3_path, words_path)
+    if not ok_cached:
+        if mp3_path.exists():
+            mp3_path.unlink(missing_ok=True)
+        if words_path.exists():
+            words_path.unlink(missing_ok=True)
         backoffs = [1.5, 3.0, 6.0]
         last_exc: Exception | None = None
         for attempt in range(4):
             try:
                 asyncio.run(_synthesize_edge_tts(text.strip(), mp3_path, voice, rate, pitch, volume))
-                if mp3_path.exists() and mp3_path.stat().st_size > 0:
+                ok_new, cached_dur = _passes_tts_guard(mp3_path, words_path)
+                if ok_new:
                     last_exc = None
                     break
+                last_exc = RuntimeError(f"Truncated TTS or empty WordBoundary (dur={cached_dur:.2f}s)")
+                mp3_path.unlink(missing_ok=True)
+                words_path.unlink(missing_ok=True)
             except Exception as exc:
                 last_exc = exc
-                if mp3_path.exists() and mp3_path.stat().st_size == 0:
-                    mp3_path.unlink(missing_ok=True)
-                if attempt < len(backoffs):
-                    time.sleep(backoffs[attempt])
+                mp3_path.unlink(missing_ok=True)
+                words_path.unlink(missing_ok=True)
+            if attempt < len(backoffs):
+                time.sleep(backoffs[attempt])
         if last_exc is not None or not mp3_path.exists() or mp3_path.stat().st_size == 0:
             print(f"[tts] Warning: edge-tts failed ({last_exc}); falling back to silent timing.")
-            if mp3_path.exists() and mp3_path.stat().st_size == 0:
-                mp3_path.unlink(missing_ok=True)
+            mp3_path.unlink(missing_ok=True)
+            words_path.unlink(missing_ok=True)
             return None, _estimate_reading_duration(text)
 
-    return mp3_path, _measure_mp3_duration(mp3_path)
+    return mp3_path, cached_dur
 
 
 def prewarm_scripts(
@@ -292,7 +351,8 @@ def prewarm_scripts(
             if norm_lang not in entry:
                 continue
             emo = str(entry.get("emotion", "warm")).lower()
-            rate, pitch, volume = EMOTION_PROSODY.get(emo, (DEFAULT_RATE, DEFAULT_PITCH, DEFAULT_VOLUME))
+            prosody_map = AR_EMOTION_PROSODY if voice.lower().startswith("ar-") else EMOTION_PROSODY
+            rate, pitch, volume = prosody_map.get(emo, (DEFAULT_RATE, DEFAULT_PITCH, DEFAULT_VOLUME))
             jobs.append((norm_lang, key, entry[norm_lang], cache_dir, voice, rate, pitch, volume))
 
     summary: dict[str, dict] = {
@@ -367,9 +427,11 @@ class EdgeVoiceoverMixin:
         pitch: str | None = None,
         volume: str | None = None,
         emotion: str | None = None,
-        post_wait: float = 0.15,
+        post_wait: float = 0.55,
     ) -> Iterator[VoiceoverTracker]:
-        emo_tuple = EMOTION_PROSODY.get(emotion.lower(), ()) if emotion else ()
+        eff_voice = voice or self._vo_voice
+        prosody_map = AR_EMOTION_PROSODY if eff_voice.lower().startswith("ar-") else EMOTION_PROSODY
+        emo_tuple = prosody_map.get(emotion.lower(), ()) if emotion else ()
         emo_rate = emo_tuple[0] if len(emo_tuple) >= 1 else None
         emo_pitch = emo_tuple[1] if len(emo_tuple) >= 2 else None
         emo_vol = emo_tuple[2] if len(emo_tuple) >= 3 else None
@@ -377,7 +439,7 @@ class EdgeVoiceoverMixin:
         audio_path, duration = synthesize_cached_voiceover(
             text=text,
             cache_dir=self._vo_cache_dir,
-            voice=voice or self._vo_voice,
+            voice=eff_voice,
             rate=rate or emo_rate or self._vo_rate,
             pitch=pitch or emo_pitch or self._vo_pitch,
             volume=volume or emo_vol or self._vo_volume,

@@ -8,7 +8,7 @@
 [![Derivations: PlaypenSans](https://img.shields.io/badge/derivations-pen--free%20handwritten-F59E0B?style=flat-square)](#pen-free-handwritten-derivations)
 [![Languages: EN + AR](https://img.shields.io/badge/languages-English%20%2B%20Arabic%20Fusha-34D399?style=flat-square)](#how-to-use)
 [![Output: 1080p60 / 4K60](https://img.shields.io/badge/output-1080p60%20%2F%204K60-A78BFA?style=flat-square)](#quick-start)
-[![Release: v2.0.0](https://img.shields.io/badge/release-v2.0.0-58C4DD?style=flat-square)](https://github.com/FadhlAlsabar/theory_explainer/releases)
+[![Release: v2.2.0](https://img.shields.io/badge/release-v2.2.0-58C4DD?style=flat-square)](https://github.com/FadhlAlsabar/theory_explainer/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748B?style=flat-square)](LICENSE)
 
 <br/>
@@ -32,13 +32,14 @@ Most AI-generated explainer videos degrade into sparse PowerPoint slides with ro
 | Capability | How It Works |
 | :--- | :--- |
 | **3Blue1Brown Core Identity** | Conceptual intuition, curves, phasors, circuits, fields, and live sliders stay strictly 3B1B-style on `#000000` (`MathTex`, `--bloom 0.05`, zero scatter dots or glare). |
-| **Connected Wide-Canvas & Spotlight** | When ideas are **connected**, related diagrams and prior steps stay neatly parked left, right, or top — `spotlight_focus(active, peers, dim_opacity=0.22)` dims siblings (keeping hollow shapes hollow) and `tuck_and_reveal` frees space gracefully, paired with natural 3B1B carries when moving to a fresh idea. |
+| **Connected Wide-Canvas & Steady Focus** | Zero bullet/numbered lists; related diagrams and prior steps stay neatly parked left, right, or top (`tuck_and_reveal`), using strictly ONE steady non-flashing focus mode per moment (`dim_shade` OR `bright_frame`), paired with natural 3B1B carries and intentional `silent_motion_beat` visual discovery windows (`2.0–4.0s`) over quiet music. |
 | **Pen-Free Handwritten Derivations** | Used **specifically for derivations & worked numerical examples**: neat vectorized **`PlaypenSans.ttf`** strokes (`show_pen=False`, proper handwritten `1`, upright serif `I`, dotted `i`/`j`) inside a 2-column `ScrollingBlackboard`, aligned on `=` and synced token-by-token to voice. |
 | **Continuous Carries & GSAP Motion** | `carry_morph`, `carry_iris`, `carry_zoom_through`, `carry_gather_seal`, `carry_bracket_swap`, plus `expo.in` curve tracers, `slow_mo`, `spring_rate`, staggers, and interactive `ValueTracker` sliders. |
 | **Path-Locked Living Physics** | `make_path_flow`, `make_path_wave`, and `make_signal_packets` travel strictly along exact wire/curve geometry. |
-| **Single-Codebase Bilingual (EN + AR)** | One `narration.py` + `bi_text` + `make_header` source renders calm everyday English (`en-US-BrianMultilingualNeural`) and diacritized Arabic Fusha (`ar-JO-TaimNeural`) via free Edge-TTS + `WordBoundary` cues. |
+| **Single-Codebase Bilingual (EN + AR)** | One `narration.py` + `bi_text` + `make_header` source renders calm everyday English (`en-US-BrianMultilingualNeural`) and expressive fully diacritized Arabic (`ar-KW-FahedNeural`, `AR_EMOTION_PROSODY`, `tashkeel >= 0.55`), supports **English visuals + Arabic voice** (`--voice-lang ar_fusha`), visual-first summarized math/bitstring narration, and explicit first-appearance symbol/variable definitions. |
 | **6-Role Studio Swarm (Default)** | `@director`, `@writer`, `@reviewer`, `@sound` + competing 2D-first acts (`@act1`–`@act3` `<=15m`, `@act1`–`@act2` `>15m`), with 2-round visual QA roast before winning scenes render at `1080p60`. (`single-agent` mode on request.) |
-| **Token-Lean Skill Design** | Trimmed `SKILL.md` (`58` lines, `6.5 KB`) with on-demand `references/` playbooks and zero bloated binary cutouts. |
+| **Openverse Music & Real CC0 SFX** | Mood-matched cinematic documentary tracks from Openverse (`classic`, `ember`, `cyber`, `thermal`, auto `CREDITS.txt` + offline rhythmic pulse fallback), bundled 12-cue Real CC0 SFX pack (`assets/sfx/` + `fetch_audio.py`), auto micro-varispeed, and vocal-pocket sidechain ducking (`-25.5 dB`, `-3.0 dBTP` ceiling). |
+| **Token-Lean Skill Design** | Trimmed `SKILL.md` (`59` lines) with on-demand `references/` playbooks and zero bloated binary cutouts. |
 
 ## Preview
 
@@ -82,21 +83,23 @@ Checked automatically by `skills/theory-explainer/scripts/check_env.py`:
 /theory-explainer explain single-line-to-ground fault derivation with a worked example in English (single-agent)
 ```
 
-Before building, the agent confirms your language choice (**Arabic**, **English**, or **Both**) if not already stated, then runs the pipeline:
-1. Prewarms Edge-TTS voiceovers & `WordBoundary` timings.
-2. Audits scenes with `review_scenes.py` (`0` errors, no slide wipes, no visible pen nib, plain English prose).
+Before building, the agent confirms your language choice (**Arabic**, **English**, **English visuals + Arabic voice**, or **Both**) if not already stated, then runs the pipeline:
+1. Prewarms Edge-TTS voiceovers & `WordBoundary` timings (with automatic truncation & empty-boundary guards).
+2. Audits scenes with `review_scenes.py` (`0` errors, no slide wipes, no flashing focus pulses, no bullet/numbered lists, Arabic diacritics/filler/verbose-math checks, and `studio_contract.json` symbol checks).
 3. Drafts at `480p15`, inspects `inspect_film.py` contact sheets & continuity (`>= 0.50` carry), and runs the 8-dimension reviewer rubric.
-4. Masters the final `1080p60` (or `--4k`) cut with `--bloom 0.05`, subtle high-passed SFX, and ducked felt-piano music (`-3.0 dBTP` ceiling).
+4. Masters the final `1080p60` (or `--4k`) cut with `--bloom 0.05`, bundled Real CC0 SFX, and vocal-pocket ducked Openverse documentary music (`-25.5 dB`, `-3.0 dBTP` ceiling, auto `CREDITS.txt`).
 
 ## Customize (`~/.config/theory-explainer/style.json`)
 
 ```json
 {
   "mood": "classic",
+  "music_source": "openverse",
+  "sfx_mode": "real",
   "voice_en": "en-human",
   "voice_ar": "ar-fusha",
   "bloom_opacity": 0.05,
-  "music_db": -20.5,
+  "music_db": -25.5,
   "hand_dir": ""
 }
 ```
@@ -115,21 +118,23 @@ theory_explainer/
     ├── reviewer.md · eval.md            # 8-dimension QA rubric & pass thresholds
     ├── assets/
     │   ├── fonts/PlaypenSans.ttf        # Bundled neat handwriting font
-    │   └── hands/user-hand/             # Pre-baked vector strokes (fallback_strokes.json)
+    │   ├── hands/user-hand/             # Pre-baked vector strokes (fallback_strokes.json)
+    │   └── sfx/                         # Bundled 12-cue Real CC0 SFX pack (48kHz stereo)
     ├── lib/
-    │   ├── motion.py                    # Carries, GSAP eases, spotlight_focus, tuck_and_reveal
+    │   ├── motion.py                    # Carries, GSAP eases, silent_motion_beat, spotlight_focus, tuck_and_reveal
     │   ├── handwriting.py               # Pen-free PlaypenSans & ScrollingBlackboard (columns=2)
     │   ├── pen.py                       # Sketch helpers & finale chapter map
     │   ├── stage.py                     # Pure #000000 stage, path-locked flow, cue_mark, bi_text
-    │   ├── tts.py · audio.py            # Edge-TTS WordBoundary sync & felt-piano/SFX mastering
+    │   ├── openverse.py                 # Openverse catalog, cached API search, atomic download, credits
+    │   ├── tts.py · audio.py            # Edge-TTS AR_EMOTION_PROSODY & truncation guard, quiet -25.5 dB mastering
     ├── references/                      # On-demand playbooks (loaded only when needed)
-    └── scripts/                         # check_env, analyze_ref, build_hand_vectors,
+    └── scripts/                         # check_env, fetch_audio, analyze_ref, build_hand_vectors,
                                          # review_scenes, build_video, inspect_film, master_film
 ```
 
 ## Releases & Changelog
 
-Every previous version (`v1.0.0` – `v2.0.0`) is preserved in [GitHub Releases](https://github.com/FadhlAlsabar/theory_explainer/releases). See [`CHANGELOG.md`](CHANGELOG.md) for detailed release notes across all milestones.
+Every previous version (`v1.0.0` – `v2.2.0`) is preserved in [GitHub Releases](https://github.com/FadhlAlsabar/theory_explainer/releases). See [`CHANGELOG.md`](CHANGELOG.md) for detailed release notes across all milestones.
 
 ## License
 

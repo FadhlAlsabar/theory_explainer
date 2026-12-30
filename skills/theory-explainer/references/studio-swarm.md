@@ -4,15 +4,15 @@ By default, `/theory-explainer` runs as a **mini Pixar x 3Blue1Brown Studio Swar
 
 ## 1. Roster & Length-Based Scaling
 
-**Language Gate First**: Before spawning any worker, ask the user whether they want the video in **Arabic (Fusha)**, **English**, or **Both** (unless they already explicitly specified the language in their prompt), and lock only the selected language(s) in `studio_contract.json` (`primary_draft_lang` and `final_langs`).
+**Language Gate First**: Before spawning any worker, ask the user whether they want the video in **Arabic (Fusha)**, **English**, **English visuals + Arabic voice** (`THEORY_LANG=en`, `THEORY_VOICE_LANG=ar_fusha`), or **Both** (unless they already explicitly specified the language in their prompt), and lock only the selected language(s) in `studio_contract.json` (`primary_draft_lang`, `voice_lang`, and `final_langs`).
 
 Check requested target duration first (`<= 15 min` vs `> 15 min`):
 
 | Role | Name | Model Tier | Target Duration | Workspace Ownership | Responsibility |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Director** | `@director` | Flagship (inherit) | Always | `director/` + `final/` | Editorial vision, creative roast, winner selection (`editorial_manifest.json`), transitions/bridges, final delivery. |
-| **Writer** | `@writer` | Lighter/faster | Always | `writer/` | Locks shared outline, chapter curiosity chain (`entry_hook_mode`, questions, naive tests, insights), symbol table, pacing budget, and `< 10%` 3D hero slot in `studio_contract.json`. |
-| **Sound** | `@sound` | Lighter/faster | Always | `sound/` + `final/` | Pre-builds restrained SFX library (`sfx/`) + background score profile before assembly; runs final `master_film.py` loudness/bloom mastering. |
+| **Writer** | `@writer` | Flagship reasoning for long/diacritized AR or exam math (lighter otherwise) | Always | `writer/` | Locks shared outline, chapter curiosity chain (`entry_hook_mode`, questions, naive tests, insights), symbol table, pacing budget, exam recipes + external problems, `silent_motion_windows`, and `< 10%` 3D hero slot in `studio_contract.json`. |
+| **Sound** | `@sound` | Lighter/faster | Always | `sound/` + `final/` | Copies/curates Real CC0 SFX (`fetch_audio.py pack` + optional topic `sfx`), builds mood-matched Openverse documentary music bed (`fetch_audio.py music` -> `CREDITS.txt`), and runs final `master_film.py` vocal-pocket loudness/bloom mastering. |
 | **Reviewer** | `@reviewer` | Flagship (inherit) | Always | Read-only + QA reports | Forensic 8-dimension QA ([`../reviewer.md`](../reviewer.md)), `review_scenes.py`, `inspect_film.py` Continuity Oracle, EN/AR math parity, strict `< 10%` 3D gate. |
 | **Act 1** | `@act1` | Flagship (inherit) | Always | `act1/` | **Tactile Intuition & Living Simulation** lens (when `> 15 min`, also blends Real-World Systems & Edge Cases). |
 | **Act 2** | `@act2` | Flagship (inherit) | Always | `act2/` | **Pure 3Blue1Brown Geometric Proof & Continuous Algebraic Morphs** lens (all carries/transforms crisp 2D). |
@@ -21,8 +21,8 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
 
 **Tiered Model & Coordinator Discipline**:
 - Query `swarm{action:"models"}` once before spawning (unless the user explicitly specified models).
-- Pin **`@director`**, **`@reviewer`**, and **`@act1`..`@act3`** (or `@act1`..`@act2` if `> 15 min`) to the **user's active flagship model** (omit `model` in `swarm{action:"add"}` to inherit).
-- Pin **`@writer`**, **`@sound`**, and **`@monitor`** to a **lighter/faster model** from `swarm{action:"models"}` to save quota (unless the user explicitly asks for flagship everywhere).
+- Pin **`@director`**, **`@reviewer`**, **`@writer`** (for long diacritized Arabic scripts & exam-heavy university lectures), and **`@act1`..`@act3`** (or `@act1`..`@act2` if `> 15 min`) to the **user's active flagship model** (omit `model` in `swarm{action:"add"}` to inherit; explicitly pin `Gemini Neon (XHigh)` when requested).
+- Pin **`@sound`** and **`@monitor`** (and `@writer` on short simple English runs) to a **lighter/faster model** from `swarm{action:"models"}` to save quota.
 - Never silently switch workers onto unrelated third-party quota if capacity is exhausted.
 - Load `swarm_pane` before adding workers if available (`plan.json` + `open_board` at the end of the spawn turn).
 
@@ -50,7 +50,13 @@ Check requested target duration first (`<= 15 min` vs `> 15 min`):
   "primary_draft_lang": "en",
   "final_langs": ["en", "ar_fusha"],
   "symbol_table": [
-    {"symbol": "H(X)", "meaning_en": "...", "meaning_ar": "..."}
+    {
+      "symbol": "k",
+      "meaning_en": "Number of original message/data bits (fixed design parameter we choose)",
+      "meaning_ar": "عَدَدُ بِتَّاتِ البَيَانَاتِ الأَصْلِيَّةِ (عَدَدٌ ثَابِتٌ نَفْرِضُهُ نَحْنُ)",
+      "role": "chosen_constant | input | output | matrix | probability | derived",
+      "first_beat": "ch01_k_def"
+    }
   ],
   "chapters": [
     {
@@ -85,15 +91,15 @@ Phase 4 (Winners & Master)   @director picks winners -> Winners render 1080p60 E
 ```
 
 ### Phase 1 — Parallel Contract & Audio Setup
-1. `@writer` authors `writer/studio_contract.json` (matching the `<= 15m` / `> 15m` act count, symbols, carry anchors, and `hero_3d_slot` `< 10%`) and posts `@all [contract-ready]`.
-2. In parallel, `@sound` generates restrained tactile SFX cues (`sound/sfx/`) and writes `sound/mix_profile.json` (felt-piano ducking, `-24..-14 LUFS`, `-3.0 dBTP`), then posts `@director [sound-ready]`.
+1. `@writer` authors `writer/studio_contract.json` (matching the `<= 15m` / `> 15m` act count, symbols, carry anchors, `silent_motion_windows`, exam recipes + verified external examples, and `hero_3d_slot` `< 10%`), runs `review_scenes.py` (`tashkeel >= 0.55`, 0 filler/verbose-math/digit warnings) + `prewarm_scripts` (built-in truncation & empty-WB guard), and posts `@all [contract-ready]`.
+2. In parallel, `@sound` runs `fetch_audio.py pack --out sound/sfx/` (plus optional topic-specific `fetch_audio.py sfx --query ...`) and `fetch_audio.py music --mood <mood> --out sound/` to prepare `sound/music_bed.wav`, `sound/CREDITS.txt`, and `sound/mix_profile.json` (vocal-pocket ducking quiet **`-25.5 dB`**, `-24..-14 LUFS`, `-3.0 dBTP`), then posts `@director [sound-ready]`.
 3. `@director` confirms the contract or asks `@writer` for tighter carry anchors before acts start coding scenes.
 
 ### Phase 2 — Single-Codebase Build & Fast `480p15` Drafts
 Once `[contract-ready]` lands, `@act1`, `@act2`, and (if `<= 15m`) `@act3` work strictly inside their own directories (`act1/`, `act2/`, `act3/`):
-1. Write clean bilingual single-codebase scenes driven by `THEORY_LANG` (`en` / `ar_fusha`), prewarm Edge-TTS narration with `--prewarm` to catch zero-word timings early, and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`). Open `ch01` smoothly with a **real-world payoff hook** (what the viewer will gain — never dump all chapters upfront) and close the final chapter by zooming out to merge every connected branch via `make_chapter_map` + `zoom_back_to_chapter_map` with a simple recap. For derivations and worked examples, ditch rigid PowerPoint cards — use **`lib/handwriting.py`** (`ScrollingBlackboard` with `layout="top_pinned"` or `"split_right"`, `make_hand_text`, `make_hand_math`, `write_hand_synced`) to write token-by-token in the user's real vectorized handwriting (`assets/hands/user-hand/`) **WITHOUT any pen icon or hand image (`show_pen=False`)**, scrolling smoothly upward beneath a pinned diagram/circuit, highlighting with `board.box_result` or 3B1B `cue_mark(..., style="shade", hold=True)` shading. Use plain everyday English on `en-US-BrianMultilingualNeural`, stage visual questions (`?` probes, failing naive tests), and vary calm `emotion` presets (`board`, `inquisitive`, `curious`, `skeptical`, `thoughtful`, `wonder`, `revelation`) so `review_scenes.py` emits zero `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, `AI_HYPE_PROSE`, or `VISIBLE_PEN_NIB` warnings.
+1. Write clean single-codebase scenes driven by `THEORY_LANG` (and optional `THEORY_VOICE_LANG=ar_fusha` for English visuals + Arabic voice), prewarm Edge-TTS narration with `--prewarm` (built-in truncation & zero-word guard), and attach the shared `sound/sfx/` cues lightly (`sfx < beat_count`). Weave **3–5 intentional `silent_motion_beat` discovery windows (`2.0–4.0s`) per chapter** where voice finishes cleanly while motion continues unfolding over quiet `-25.5 dB` piano. Open `ch01` smoothly with a **real-world payoff hook** and close the final chapter by zooming out via `make_chapter_map` + `zoom_back_to_chapter_map`. For derivations and worked examples (including step-by-step exam recipes & verified external problems), use **`lib/handwriting.py`** (`ScrollingBlackboard`, `show_pen=False`, keep `&`/`:`/raw `->`/subscripts out of `write_line()`, set `hdr.set_z_index(15)` on `layout="custom"`), highlighting with `board.box_result` or **steady, non-flashing** `cue_mark(..., hold=True)` (`dim_shade` OR `bright_frame`). Enforce **zero bullet/numbered lists**, unhurried pacing, plain everyday English (`en-US-BrianMultilingualNeural`), and **fully diacritized (`>= 0.55` floor, `~0.80` target), expressive (`AR_EMOTION_PROSODY`), simple filler-free Arabic** (`ar-KW-FahedNeural`, zero raw digits/Latin words, zero literal EN→AR calques) so `review_scenes.py` emits zero `MONOTONE_LECTURE`, `FLAT_EMOTION_DELIVERY`, `AI_HYPE_PROSE`, `AR_FILLER_HYPE_PROSE`, `VERBOSE_MATH_RECITATION`, `LOW_ARABIC_TASHKEEL`, `AR_RAW_LATIN_OR_DIGIT`, `VISIBLE_PEN_NIB`, `FLASH_PULSE_FOCUS`, `ENUMERATED_LIST`, or `ENUMERATED_NARRATION` warnings.
 2. Run headless static audit (`review_scenes.py`) before rendering.
-3. Render fast drafts **in primary draft language only** (`-ql --fps 15 --disable_caching`, ~`480p15`) so iteration takes seconds rather than minutes.
+3. Render fast drafts into **isolated per-scene `--media_dir`** folders (`actN/m_draft_sXX` — prevents MiKTeX `.dvi` lock collisions during parallel builds!) at `-ql --fps 15 --disable_caching` (~`480p15`).
 4. Run `inspect_film.py` (`--fps 8` Continuity Oracle + contact sheets + `read_file` inspection) to self-verify before posting `@director @reviewer [draft-ready] <act_id> <manifest_path>`.
 
 ### Phase 3 — Bounded 2-Round Review & Roast Loop
@@ -106,7 +112,7 @@ On each `[draft-ready]`:
 
 ### Phase 4 — Winner Selection, Bilingual `1080p60` Render & Final Master
 1. `@director` scores approved chapters across acts, writes `director/editorial_manifest.json` picking the strongest chapter cuts, renders any tiny visual bridge clips in `director/` (if needed to preserve unbroken object carry across selected cuts), and posts `@reviewer [manifest-check]` + `@all [render-winners]` listing **only the selected winning chapter IDs per act**.
-2. **Winning-Scenes-Only High-Res Render**: Only acts with selected chapters render **their winning scenes** at `1080p60` (or `4K` with `--4k`) in **both** `en` and `ar_fusha` via `build_video.py --manifest ... --disable_caching`, posting `@sound @reviewer [winners-rendered]`. Non-winning scenes never waste `1080p60` render cycles.
-3. `@sound` assembles and masters both language cuts (`en` and `ar_fusha`) via `master_film.py` (`--bloom 0.05`, felt-piano ducking, `-3.0 dBTP`) into `final/`, then posts `@reviewer @director [master-ready]`.
+2. **Winning-Scenes-Only High-Res Render**: Only acts with selected chapters render **their winning scenes** into isolated per-scene dirs (`actN/m_1080p_sXX` -> copy to canonical `m_ar_1080p/`) at `1080p60` (or `4K` with `--4k`, `--disable_caching`). If a single Cairo 3D hero scene (`EdgeThreeDVoiceoverScene`) projects `> 60 min` at native 60fps, render native `1920x1080 @ 20fps` and conform cleanly to `60/1 fps` (`ffmpeg -vf fps=60 -c:v libx264 -crf 15`). Post `@sound @reviewer [winners-rendered]`.
+3. `@sound` assembles and masters via `master_film.py` (`--bloom 0.05`, `--music-source openverse`, `--mood <mood>`, quiet **`--music-db -25.5`**, `-3.0 dBTP`) into `final/`, carrying `CREDITS.txt` + `audio_credits.json`, then posts `@reviewer @director [master-ready]`.
 4. `@reviewer` performs final release verification on `final/` (`ffprobe`, Beat-1 audio, `inspect_film.py` contact sheets via `read_file`, `< 10%` 3D share) and posts `VERDICT: PASS (0 critical, 0 major)`.
 5. `@director` delivers paths + verification metrics to `@coordinator [done]`.

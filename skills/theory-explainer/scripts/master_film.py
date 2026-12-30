@@ -5,11 +5,11 @@ Combines one or more MP4 segments with:
   1. Frame-locked 60fps normalization + subtle black breath pads (zero speech overlap across xfade).
   2. Smooth xfade=fade + acrossfade transitions (for multi-clip cuts).
   3. Subtle highlight-only planar-RGB optical bloom (preserving sharp MathTex) + cinema vignette.
-  4. Warm studio vocal EQ + sidechain-ducked 48kHz felt-piano ambient score + alimiter.
+  4. Warm studio vocal EQ + sidechain-ducked 48kHz Openverse documentary score (or offline rhythmic fallback) + true-peak-safe alimiter.
 
 Usage:
   python master_film.py --inputs s01.mp4 s02.mp4 --output output/final_1080p60.mp4
-  python master_film.py --manifest cut.json --output output/final_1080p60.mp4 --bloom 0.05 --music-db -20.5
+  python master_film.py --manifest cut.json --output output/final_1080p60.mp4 --bloom 0.05 --mood classic --music-source openverse --music-db -25.5
 """
 
 from __future__ import annotations
@@ -26,7 +26,8 @@ if str(SKILL_DIR) not in sys.path:
     sys.path.insert(0, str(SKILL_DIR))
 
 from check_env import inject_discovered_paths
-from lib.audio import generate_ambient_piano_score
+from lib.audio import build_master_audio_filter, resolve_music_bed
+from lib.openverse import write_audio_credits
 from lib.stage import load_style_config
 
 
@@ -152,12 +153,16 @@ def master_segments(
     xfade_dur: float = 0.30,
     pad_dur: float = 0.16,
     bloom_opacity: float = 0.05,
-    music_db: float | None = -20.5,
+    music_db: float | None = -25.5,
     crf: int = 17,
     manifest_out: Path | None = None,
     is_4k: bool = False,
     shutter: bool = False,
     custom_music: Path | None = None,
+    mood: str = "classic",
+    music_source: str = "openverse",
+    music_query: str | None = None,
+    credits_out: Path | None = None,
 ) -> Path:
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -222,34 +227,24 @@ def master_segments(
 
     extra_inputs: list[Path] = []
     cmd_extra_flags: list[str] = []
-    if music_db is not None:
-        if custom_music is not None:
-            music_path = Path(custom_music).resolve()
-            if not music_path.exists():
-                raise FileNotFoundError(f"Custom music track not found: {music_path}")
-            cmd_extra_flags = ["-stream_loop", "-1"]
-        else:
-            music_path = work_dir / "ambient_felt_piano.wav"
-            print(f"Synthesizing felt-piano score ({est_total:.1f}s)...", flush=True)
-            generate_ambient_piano_score(est_total + 2.0, music_path)
+    music_credits: list[dict] = []
+    eff_music_source = (music_source or "openverse").strip().lower()
+    if music_db is not None and eff_music_source != "none":
+        print(f"Resolving music bed (source={eff_music_source}, mood={mood}, dur={est_total:.1f}s)...", flush=True)
+        music_path, music_credits = resolve_music_bed(
+            est_total,
+            work_dir,
+            mood=mood,
+            music_source=eff_music_source,
+            custom_music=custom_music,
+            music_query=music_query,
+        )
         extra_inputs.append(music_path)
+        cmd_extra_flags = ["-stream_loop", "-1"]
         score_idx = n
-        fc_lines.append(
-            "[a_joined]highpass=f=70,equalizer=f=185:width_type=o:width=1.4:g=2.1,"
-            "equalizer=f=3200:width_type=o:width=1.2:g=1.3,asplit=2[voice_main][voice_sc]"
-        )
-        fc_lines.append(
-            f"[{score_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,"
-            f"atrim=0:{est_total + 0.5:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=2.0,"
-            f"afade=t=out:st={max(0.0, est_total - 4.0):.3f}:d=3.8,volume={music_db:.1f}dB[music_lvl]"
-        )
-        fc_lines.append("[music_lvl][voice_sc]sidechaincompress=threshold=0.016:ratio=4.8:attack=30:release=480[music_ducked]")
-        fc_lines.append("[voice_main][music_ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.708[a_final]")
+        fc_lines.extend(build_master_audio_filter("[a_joined]", f"[{score_idx}:a]", est_total, music_db=music_db))
     else:
-        fc_lines.append(
-            "[a_joined]highpass=f=70,equalizer=f=185:width_type=o:width=1.4:g=2.1,"
-            "equalizer=f=3200:width_type=o:width=1.2:g=1.3,alimiter=limit=0.708[a_final]"
-        )
+        fc_lines.extend(build_master_audio_filter("[a_joined]", None, est_total, music_db=None))
 
     fc_text = ";".join(fc_lines)
     fc_script = work_dir / "master_filter.txt"
@@ -272,21 +267,37 @@ def master_segments(
     subprocess.run(cmd, check=True)
 
     final_dur = _probe_dur(output)
+    c_dir = Path(credits_out).resolve() if credits_out is not None else output.parent
+    if music_credits:
+        jp, tp = write_audio_credits(music_credits, c_dir, slug=output.stem)
+        print(f"Openverse credits written: {tp} ({jp})", flush=True)
+    elif custom_music is not None:
+        cm_dir = Path(custom_music).resolve().parent
+        for cname in ("CREDITS.txt", "audio_credits.json"):
+            src_c = cm_dir / cname
+            if src_c.exists():
+                dst_c = c_dir / cname
+                if src_c.resolve() != dst_c.resolve():
+                    import shutil as _shutil
+                    c_dir.mkdir(parents=True, exist_ok=True)
+                    _shutil.copy2(src_c, dst_c)
+                    print(f"Copied music credits: {dst_c}", flush=True)
     if manifest_out is not None:
         meta = {
             "final_video": str(output), "duration_s": round(final_dur, 3),
             "size_mb": round(output.stat().st_size / 1e6, 2),
             "xfade_s": xfade_dur, "resolution": f"{target_w}x{target_h}",
-            "shutter": shutter, "cue_sheet": cue_sheet,
+            "shutter": shutter, "mood": mood, "music_source": eff_music_source,
+            "music_credits": music_credits, "cue_sheet": cue_sheet,
         }
-        manifest_out.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        manifest_out.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Master complete: {output} ({final_dur:.2f}s, {output.stat().st_size / 1e6:.2f} MB)", flush=True)
     return output
 
 
 def main() -> int:
     style = load_style_config()
-    ap = argparse.ArgumentParser(description="Cinema-grade xfade, optical bloom, optional shutter/4K, and felt-piano audio master.")
+    ap = argparse.ArgumentParser(description="Cinema-grade xfade, optical bloom, optional shutter/4K, Openverse documentary score & Real SFX mastering.")
     ap.add_argument("--manifest", type=Path, default=None, help="JSON cut manifest (list or {segments: [...]})")
     ap.add_argument("--inputs", nargs="*", type=Path, default=[], help="Ordered input MP4 segments")
     ap.add_argument("--output", type=Path, required=True, help="Final mastered MP4 path")
@@ -296,8 +307,12 @@ def main() -> int:
     ap.add_argument("--pad", type=float, default=0.16)
     ap.add_argument("--bloom", type=float, default=float(style.get("bloom_opacity", 0.05)))
     ap.add_argument("--no-bloom", action="store_true")
-    ap.add_argument("--music-db", type=float, default=float(style.get("music_db", -20.5)))
+    ap.add_argument("--music-db", type=float, default=float(style.get("music_db", -25.5)))
     ap.add_argument("--music", type=Path, default=None, help="Custom royalty-free background track (.mp3/.wav, looped cleanly)")
+    ap.add_argument("--mood", default=str(style.get("mood", "classic")), choices=["classic", "ember", "cyber", "thermal"])
+    ap.add_argument("--music-source", default=str(style.get("music_source", "openverse")), choices=["openverse", "documentary", "piano", "none"])
+    ap.add_argument("--music-query", default=None, help="Optional Openverse music search query")
+    ap.add_argument("--credits-out", type=Path, default=None, help="Directory to write audio_credits.json and CREDITS.txt")
     ap.add_argument("--no-music", action="store_true")
     ap.add_argument("--shutter", action="store_true", help="Enable subtle weighted 2-frame motion blur for whip-heavy cuts")
     ap.add_argument("--4k", dest="is_4k", action="store_true", help="Master final video at 3840x2160 (default 1920x1080)")
@@ -312,18 +327,20 @@ def main() -> int:
         return 1
 
     bloom = 0.0 if a.no_bloom else a.bloom
-    music_db = None if a.no_music else a.music_db
+    music_db = None if (a.no_music or a.music_source == "none") else a.music_db
 
     if a.work_dir is not None:
         master_segments(
             segs, a.output, a.work_dir, a.fps, a.xfade, a.pad, bloom, music_db, a.crf, a.manifest_out,
             is_4k=a.is_4k, shutter=a.shutter, custom_music=a.music,
+            mood=a.mood, music_source=a.music_source, music_query=a.music_query, credits_out=a.credits_out,
         )
     else:
         with tempfile.TemporaryDirectory() as tmp:
             master_segments(
                 segs, a.output, Path(tmp), a.fps, a.xfade, a.pad, bloom, music_db, a.crf, a.manifest_out,
                 is_4k=a.is_4k, shutter=a.shutter, custom_music=a.music,
+                mood=a.mood, music_source=a.music_source, music_query=a.music_query, credits_out=a.credits_out,
             )
     return 0
 

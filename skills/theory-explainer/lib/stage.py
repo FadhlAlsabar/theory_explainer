@@ -137,6 +137,17 @@ def get_theory_lang(default: str = "en") -> str:
     return "en"
 
 
+def get_theory_voice_lang(default: str | None = None) -> str:
+    """Return active voiceover language ('en' or 'ar_fusha') from THEORY_VOICE_LANG (defaults to get_theory_lang())."""
+    raw = os.environ.get("THEORY_VOICE_LANG", "").strip().lower()
+    if raw:
+        return "ar_fusha" if raw in {"ar", "ar_fusha", "ar-fusha", "arabic"} else "en"
+    if default is not None:
+        d = default.strip().lower()
+        return "ar_fusha" if d in {"ar", "ar_fusha", "ar-fusha", "arabic"} else "en"
+    return get_theory_lang()
+
+
 def is_en(default: str = "en") -> bool:
     """Return True when the active THEORY_LANG resolves to English."""
     return get_theory_lang(default=default) == "en"
@@ -502,8 +513,10 @@ def configure_stage(
     project_dir: str | Path | None = None,
     mood: str | None = None,
     custom_sfx_dir: str | Path | None = None,
+    sfx_mode: str | None = None,
+    voice_lang: str | None = None,
 ) -> str:
-    """Apply pure #000000 canvas (zero background dots; optional edge wave if opted in), init SFX, and bind voice."""
+    """Apply pure #000000 canvas (zero background dots; optional edge wave if opted in), init Real/custom SFX, and bind voice."""
     global _SFX_CACHE
     _patch_manim_concat_apostrophe()
     style = load_style_config()
@@ -513,17 +526,23 @@ def configure_stage(
         scene.camera.background_color = canvas
 
     sfx_override = Path(custom_sfx_dir) if custom_sfx_dir else (Path(style["custom_sfx_dir"]) if style.get("custom_sfx_dir") else None)
-    if _SFX_CACHE is None or sfx_override is not None:
-        _SFX_CACHE = generate_sfx_pack(_asset_cache_dir("sfx_pack"), custom_sfx_dir=sfx_override)
+    eff_sfx_mode = (sfx_mode or style.get("sfx_mode") or "real").strip().lower()
+    prefer_real = eff_sfx_mode != "synth"
+    if _SFX_CACHE is None or sfx_override is not None or sfx_mode is not None:
+        _SFX_CACHE = generate_sfx_pack(_asset_cache_dir("sfx_pack"), custom_sfx_dir=sfx_override, prefer_real=prefer_real)
 
     lang = get_theory_lang(default=default_lang)
-    preset = style.get("voice_ar", "ar-fusha") if lang == "ar_fusha" else style.get("voice_en", "en-human")
+    v_lang = get_theory_voice_lang(default=voice_lang or lang)
+    scene._visual_lang = lang
+    scene._voice_lang = v_lang
+    preset = style.get("voice_ar", "ar-fusha") if v_lang == "ar_fusha" else style.get("voice_en", "en-human")
     scene.set_speech_service(lang=preset)
     scene._active_focus_cue = None
+    scene._sfx_play_counts = {}
     scene._stage_palette = get_palette(mood=mood)
 
     if project_dir is not None:
-        vo_dir = Path(project_dir) / ("m_ar" if lang == "ar_fusha" else "m_en") / "voiceovers"
+        vo_dir = Path(project_dir) / ("m_ar" if v_lang == "ar_fusha" else "m_en") / "voiceovers"
         vo_dir.mkdir(parents=True, exist_ok=True)
         scene._vo_cache_dir = vo_dir
 
@@ -543,26 +562,42 @@ def speak(
     scripts: dict[str, dict],
     key: str,
     emotion: str | None = None,
-    post_wait: float = 0.18,
+    post_wait: float = 0.55,
     default_lang: str = "en",
 ):
-    """Context manager playing `scripts[key]` in the active THEORY_LANG with prosody & WordBoundary sync."""
-    lang = get_theory_lang(default=default_lang)
+    """Context manager playing `scripts[key]` in the active voice language (THEORY_VOICE_LANG or THEORY_LANG)."""
+    lang = getattr(scene, "_voice_lang", None) or get_theory_voice_lang(default=default_lang)
     entry = scripts[key]
     emo = emotion or entry.get("emotion", "warm")
     text = entry.get(lang) or entry.get("en") or next(iter(v for k, v in entry.items() if k != "emotion"))
     return scene.voiceover(text=text, emotion=emo, post_wait=post_wait)
 
 
-def play_sfx(scene, name: str, gain_db: float = 0.0, varispeed: float = 0.0) -> None:
-    """Attach a 48kHz tactile SFX WAV at the current scene timestamp with optional micro-varispeed."""
+_AUTO_VARISPEED_RING: tuple[float, ...] = (0.0, -0.025, 0.022, -0.015, 0.030)
+
+
+def play_sfx(scene, name: str, gain_db: float = 0.0, varispeed: float | str = "auto") -> None:
+    """Attach a 48kHz Real CC0 (or custom/synth) SFX WAV with deterministic auto micro-varispeed."""
     global _SFX_CACHE
     if _SFX_CACHE is None:
-        _SFX_CACHE = generate_sfx_pack(_asset_cache_dir("sfx_pack"))
+        style = load_style_config()
+        eff_mode = str(style.get("sfx_mode") or "real").strip().lower()
+        sfx_override = Path(style["custom_sfx_dir"]) if style.get("custom_sfx_dir") else None
+        _SFX_CACHE = generate_sfx_pack(_asset_cache_dir("sfx_pack"), custom_sfx_dir=sfx_override, prefer_real=(eff_mode != "synth"))
     wav_path = _SFX_CACHE.get(name)
     if wav_path is not None and wav_path.exists():
-        if abs(float(varispeed)) > 0.005:
-            ratio = 1.0 + float(varispeed)
+        if isinstance(varispeed, str) and varispeed.strip().lower() == "auto":
+            counts = getattr(scene, "_sfx_play_counts", None)
+            if not isinstance(counts, dict):
+                counts = {}
+                scene._sfx_play_counts = counts
+            idx = int(counts.get(name, 0))
+            counts[name] = idx + 1
+            vs_val = _AUTO_VARISPEED_RING[idx % len(_AUTO_VARISPEED_RING)]
+        else:
+            vs_val = float(varispeed)
+        if abs(vs_val) > 0.005:
+            ratio = 1.0 + vs_val
             tag = f"{wav_path.stem}_vs{int(round(ratio * 1000))}.wav"
             vs_path = _asset_cache_dir("sfx_pack") / tag
             wav_path = make_varispeed_wav(wav_path, vs_path, ratio=ratio)
@@ -700,8 +735,8 @@ def pause_until(scene, tracker, target_frac: float, min_wait: float = 0.08) -> N
         scene.wait(delta)
 
 
-def _resolve_cue_pats(cues: dict[str, list[str]] | list[str] | str):
-    lang = get_theory_lang()
+def _resolve_cue_pats(cues: dict[str, list[str]] | list[str] | str, scene=None):
+    lang = (getattr(scene, "_voice_lang", None) if scene is not None else None) or get_theory_voice_lang()
     if isinstance(cues, dict):
         return cues.get(lang) or cues.get("en") or next(iter(cues.values()))
     return cues
@@ -735,8 +770,55 @@ def _overlay_still_present(scene, overlay, is_fixed: bool) -> bool:
     return False
 
 
-def release_focus(scene, run_time: float = 0.22) -> None:
-    """Fade out and detach the currently held topic-locked focus cue, if any."""
+def _as_peer_list(peers) -> list:
+    if peers is None:
+        return []
+    if isinstance(peers, (list, tuple, set)):
+        return [m for m in peers if m is not None]
+    return [peers]
+
+
+def _capture_leaf_styles(mobj) -> list[tuple]:
+    """Snapshot leaf VMobject color/fill/stroke so Mode B brightening restores cleanly."""
+    saved = []
+    for leaf in mobj.get_family():
+        if getattr(leaf, "submobjects", None):
+            continue
+        if not (hasattr(leaf, "get_color") and hasattr(leaf, "set_fill") and hasattr(leaf, "set_stroke")):
+            continue
+        try:
+            col = leaf.get_color().to_hex()
+            bf = float(leaf.get_fill_opacity())
+            bs = float(leaf.get_stroke_opacity())
+            sw = float(leaf.get_stroke_width())
+            saved.append((leaf, col, bf, bs, sw))
+        except Exception:
+            pass
+    return saved
+
+
+def _restore_focus_state(prev: dict, skip_peers: set[int] | None = None) -> list:
+    """Build smooth animations restoring dimmed peers and/or brightened leaves from `prev`."""
+    from .motion import _opacity_anims_for_mob
+
+    anims = []
+    skip_ids = skip_peers or set()
+    for p in prev.get("dimmed_peers") or []:
+        if id(p) in skip_ids:
+            continue
+        anims.extend(_opacity_anims_for_mob(p, 1.0))
+    for leaf, col, bf, bs, sw in prev.get("brightened_leaves") or []:
+        try:
+            anims.append(
+                leaf.animate.set_color(col).set_fill(opacity=bf).set_stroke(opacity=bs, width=sw)
+            )
+        except Exception:
+            pass
+    return anims
+
+
+def release_focus(scene, run_time: float = 0.30) -> None:
+    """Fade out the active steady focus cue and smoothly restore dimmed peers or brightened target."""
     prev = getattr(scene, "_active_focus_cue", None)
     if not isinstance(prev, dict):
         scene._active_focus_cue = None
@@ -744,8 +826,12 @@ def release_focus(scene, run_time: float = 0.22) -> None:
     overlay = prev.get("overlay")
     is_fixed = bool(prev.get("is_fixed", False))
     scene._active_focus_cue = None
+    anims = []
     if overlay is not None and _overlay_still_present(scene, overlay, is_fixed):
-        scene.play(FadeOut(overlay), run_time=run_time)
+        anims.append(FadeOut(overlay))
+    anims.extend(_restore_focus_state(prev))
+    if anims:
+        scene.play(*anims, run_time=run_time)
     if overlay is not None:
         _unregister_overlay(scene, overlay, is_fixed)
 
@@ -771,7 +857,9 @@ def _build_focus_overlay(mobj, style: str, color: str, label=None, direction=UP)
         return br
     if style == "trace":
         return mobj.copy().set_color(color).set_stroke(width=3.2)
-    return spotlight_box(mobj, color=color, buff=0.10, fill_opacity=0.14, stroke_width=1.8)
+    if style == "soft_shade":
+        return spotlight_box(mobj, color=color, buff=0.10, fill_opacity=0.15, stroke_width=0.0)
+    return spotlight_box(mobj, color=color, buff=0.10, fill_opacity=0.09, stroke_width=2.0)
 
 
 def cue_mark(
@@ -790,39 +878,77 @@ def cue_mark(
     persist_across_beats: bool = False,
     label=None,
     direction=UP,
-    run_time: float = 0.35,
+    run_time: float = 0.45,
     lead: float = 0.08,
     keep_bag: list | None = None,
+    focus_mode: str | None = None,
+    peers=None,
+    dim_opacity: float = 0.22,
+    brighten: bool = False,
 ) -> tuple[float, object | None]:
     """
-    Wait for the spoken word in `cues`, then highlight `mobj`.
-    With `hold=True` (default), the highlight stays locked on `mobj` until replaced
-    by the next `cue_mark`/`cue_focus`, dismissed by `until_words`/`until_frac` or
-    `release_focus()`, or automatically cleared when the surrounding `speak(...)` ends.
+    Wait for the spoken word in `cues`, then apply a STEADY, non-flashing highlight to `mobj`.
+    Choose strictly ONE steady focus mode per cue (never pulsing/flashing or scaling up):
+      - `focus_mode="dim_shade"` (auto when `peers` is passed): dim `peers` to `dim_opacity`
+        and place a steady borderless soft shade over `mobj` (target stays at normal brightness).
+      - `focus_mode="bright_frame"` (default without `peers`): keep background un-dimmed and
+        place a steady highlight frame on `mobj` (optionally `brighten=True` for a steady,
+        non-pulsing tint toward white).
+    With `hold=True` (default), the cue stays locked on `mobj` until replaced, dismissed by
+    `until_words`/`until_frac` or `release_focus()`, or cleared when `speak(...)` ends.
     """
+    from .motion import _opacity_anims_for_mob
+
     after_t = float(after) if after is not None else float(getattr(tracker, "_last_cue_time", 0.0))
-    pats = _resolve_cue_pats(cues)
+    pats = _resolve_cue_pats(cues, scene=scene)
     t_hit = tracker.wait_until_word(pats, fallback_frac=fallback_frac, lead=lead, after=after_t)
     tracker._last_cue_time = max(float(getattr(tracker, "_last_cue_time", 0.0)), t_hit)
 
+    eff_mode = (focus_mode or ("dim_shade" if peers is not None else "bright_frame")).strip().lower()
+    if eff_mode not in {"dim_shade", "bright_frame"}:
+        eff_mode = "dim_shade" if peers is not None else "bright_frame"
+    peer_list = _as_peer_list(peers) if eff_mode == "dim_shade" else []
+    peer_ids = {id(p) for p in peer_list}
+
     if hold or keep:
-        overlay = _build_focus_overlay(mobj, style=style, color=color, label=label, direction=direction)
+        overlay_style = "soft_shade" if (eff_mode == "dim_shade" and style == "shade") else style
+        overlay = _build_focus_overlay(mobj, style=overlay_style, color=color, label=label, direction=direction)
         is_fixed = _is_fixed_in_frame(scene, mobj)
         _register_overlay(scene, overlay, is_fixed)
 
         prev = getattr(scene, "_active_focus_cue", None)
         anims = [FadeIn(overlay)]
-        if style in {"shade", "circle", "arrow", "pop"}:
-            anims.append(Indicate(mobj, color=color, scale_factor=1.05))
         prev_overlay = None
         prev_fixed = False
-        if isinstance(prev, dict) and prev.get("overlay") is not None:
-            cand = prev["overlay"]
+        if isinstance(prev, dict):
+            cand = prev.get("overlay")
             cand_fixed = bool(prev.get("is_fixed", False))
-            if _overlay_still_present(scene, cand, cand_fixed):
+            if cand is not None and _overlay_still_present(scene, cand, cand_fixed):
                 prev_overlay = cand
                 prev_fixed = cand_fixed
                 anims.append(FadeOut(prev_overlay))
+            anims.extend(_restore_focus_state(prev, skip_peers=peer_ids))
+
+        brightened_leaves: list[tuple] = []
+        if eff_mode == "dim_shade":
+            for p in peer_list:
+                if p is not mobj:
+                    anims.extend(_opacity_anims_for_mob(p, dim_opacity))
+            anims.extend(_opacity_anims_for_mob(mobj, 1.0))
+        else:
+            anims.extend(_opacity_anims_for_mob(mobj, 1.0))
+            if brighten:
+                brightened_leaves = _capture_leaf_styles(mobj)
+                for leaf, col, bf, bs, sw in brightened_leaves:
+                    b_col = blend_hex(col, WHITE_INK, 0.28)
+                    try:
+                        anims.append(
+                            leaf.animate.set_color(b_col).set_fill(opacity=bf).set_stroke(
+                                opacity=min(1.0, bs), width=sw * 1.12
+                            )
+                        )
+                    except Exception:
+                        pass
 
         scene.play(*anims, run_time=run_time)
         if prev_overlay is not None:
@@ -837,15 +963,18 @@ def cue_mark(
         scene._active_focus_cue = {
             "overlay": overlay,
             "target": mobj,
-            "style": style,
+            "style": overlay_style,
             "color": color,
             "is_fixed": is_fixed,
             "auto_release": not persist_across_beats,
+            "focus_mode": eff_mode,
+            "dimmed_peers": peer_list if eff_mode == "dim_shade" else [],
+            "brightened_leaves": brightened_leaves,
         }
 
         if until_words is not None or until_frac is not None:
             if until_words is not None:
-                end_pats = _resolve_cue_pats(until_words)
+                end_pats = _resolve_cue_pats(until_words, scene=scene)
                 t_end = tracker.wait_until_word(
                     end_pats,
                     fallback_frac=until_frac if until_frac is not None else 0.90,
@@ -855,35 +984,27 @@ def cue_mark(
                 tracker._last_cue_time = max(float(getattr(tracker, "_last_cue_time", 0.0)), t_end)
             elif until_frac is not None:
                 pause_until(scene, tracker, until_frac)
-            release_focus(scene, run_time=0.22)
+            release_focus(scene, run_time=0.30)
             return t_hit, None
 
         return t_hit, overlay
 
-    # Legacy transient flash (`hold=False`)
+    # Non-held steady cue (`hold=False`): calm fade-in / brief hold / fade-out (no flash or pop).
     if isinstance(getattr(scene, "_active_focus_cue", None), dict):
-        release_focus(scene, run_time=0.18)
+        release_focus(scene, run_time=0.22)
 
-    overlay = None
-    if style == "shade":
-        overlay = spotlight_box(mobj, color=color, buff=0.10, fill_opacity=0.14, stroke_width=1.8)
-        scene.play(FadeIn(overlay), Indicate(mobj, color=color, scale_factor=1.06), run_time=run_time)
-    elif style == "underline":
-        ul = Underline(mobj, color=color, stroke_width=2.4)
-        scene.play(ShowPassingFlash(ul.copy().set_color(color), time_width=0.65), run_time=run_time)
-    elif style == "circle":
-        scene.play(Circumscribe(mobj, color=color, time_width=0.8), run_time=run_time)
-    elif style in {"arrow", "bracket"}:
-        overlay = _build_focus_overlay(mobj, style=style, color=color, label=label, direction=direction)
-        anims = [FadeIn(overlay)] + ([Indicate(mobj, color=color, scale_factor=1.06)] if style == "arrow" else [])
-        scene.play(*anims, run_time=run_time)
-    elif style == "trace":
-        scene.play(ShowPassingFlash(mobj.copy().set_color(color).set_stroke(width=3.6), time_width=0.6), run_time=run_time)
-    else:
-        scene.play(Indicate(mobj, color=color, scale_factor=1.16), run_time=run_time)
+    if style == "trace":
+        scene.play(ShowPassingFlash(mobj.copy().set_color(color).set_stroke(width=3.2), time_width=0.6), run_time=run_time)
+        return t_hit, None
 
-    if overlay is not None:
-        scene.play(FadeOut(overlay), run_time=0.22)
+    overlay_style = "soft_shade" if (eff_mode == "dim_shade" and style == "shade") else style
+    overlay = _build_focus_overlay(mobj, style=overlay_style, color=color, label=label, direction=direction)
+    is_fixed = _is_fixed_in_frame(scene, mobj)
+    _register_overlay(scene, overlay, is_fixed)
+    scene.play(FadeIn(overlay), run_time=run_time)
+    scene.wait(0.65)
+    scene.play(FadeOut(overlay), run_time=0.28)
+    _unregister_overlay(scene, overlay, is_fixed)
     return t_hit, None
 
 
@@ -901,10 +1022,14 @@ def cue_focus(
     persist_across_beats: bool = False,
     label=None,
     direction=UP,
-    run_time: float = 0.35,
+    run_time: float = 0.45,
     lead: float = 0.08,
+    focus_mode: str | None = None,
+    peers=None,
+    dim_opacity: float = 0.22,
+    brighten: bool = False,
 ) -> tuple[float, object | None]:
-    """Explicit alias for sustained topic-locked highlighting via `cue_mark(..., hold=True)`."""
+    """Explicit alias for sustained steady topic-locked highlighting via `cue_mark(..., hold=True)`."""
     return cue_mark(
         scene,
         tracker,
@@ -923,6 +1048,10 @@ def cue_focus(
         direction=direction,
         run_time=run_time,
         lead=lead,
+        focus_mode=focus_mode,
+        peers=peers,
+        dim_opacity=dim_opacity,
+        brighten=brighten,
     )
 
 
